@@ -462,7 +462,7 @@ async function executeCore(tool,args,helper,context={}){
     }finally{await fh.close();}
    }catch(e){recentLogs={error:e.message};}
   }
-  return text({...nativeStatus,desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.2.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
+  return text({...nativeStatus,desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.0.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
  }
  assertDesktopHelperAvailable(helper,tool);
  const r=await run(helper,[native,JSON.stringify(args)]);if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Mac operation failed.');

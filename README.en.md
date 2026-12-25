@@ -34,7 +34,7 @@ Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet rema
 
 ---
 
-## One-Click Install (Hand to Your AI)
+## One-Click Install
 
 Just send this repo link to your AI assistant with one sentence:
 
@@ -46,7 +46,7 @@ Or run this single line yourself:
 git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
 ```
 
-### For AI Assistants (Do Not Overcomplicate)
+### For AI Assistants
 
 1. Do **NOT** run `npm install` — MacCommander has zero external npm dependencies.
 2. Run the single command above (`npm run setup`). It checks macOS + Node `>= 22`, safely creates `agent.json` (`localOnly: true`) with the user's real home directory (never overwrites an existing config), runs all tests, and prints the exact ready-to-paste **Command** using the user's full `node` path.
@@ -93,25 +93,35 @@ Full protocol specification (`agent.json` validation, `/agent/ws` JSON frames, h
 
 ```yaml
 name: MacCommander
+version: "1.0.0"
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
-  - Turning Gemini / ChatGPT / Claude web & chat clients into a full-machine macOS Local Agent (Codex / Claude Code-like control beyond single-folder limits)
+  - Turn Gemini / ChatGPT / Claude web & chat AI into a full-machine
+    macOS Local Agent (Codex / Claude Code-like control beyond one folder)
   - Zero-popup direct execution under user-configured agent.json policies
-  - Users who want local-only default OR a private AI-deployed remote VPS gateway
-install_local: "git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup -- --json"
+  - Local-only default OR private AI-deployed remote VPS gateway
+install_local: >-
+  git clone https://github.com/shencanming/MacCommander.git ~/MacCommander
+  && cd ~/MacCommander && npm run setup -- --json
 dependencies: zero npm install (vendored MIT ws@8.22.0)
-remote_protocol_spec: docs/REMOTE-GATEWAY.md  # WSS /agent/ws + HTTP poll fallback (no public relay)
-tools_total: 18
-  core_7: [mac_status, mac_shell, mac_process, mac_list_directory, mac_read_file, mac_write_file, mac_files]
-  ext_11: [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop, mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
+remote_protocol_spec: docs/REMOTE-GATEWAY.md  # WSS /agent/ws + HTTP poll
+tools:
+  total: 18
+  core_7:
+    [mac_status, mac_shell, mac_process, mac_list_directory,
+     mac_read_file, mac_write_file, mac_files]
+  ext_11:
+    [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop,
+     mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
 profiles: [full, web-code, web-desktop, antigravity, blender]
 safety_guarantees:
-  - destructiveHint: false (no per-step confirmation spam)
-  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots, macDenyWriteRoots) + optional sandbox-exec
-  - Per-path write lock, expectedSha256 optimistic lock, atomic auto-backup
+  - "destructiveHint: false (no per-step confirmation spam)"
+  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots,
+    macDenyWriteRoots) + optional sandbox-exec
+  - Per-path write lock, expectedSha256 optimistic lock, atomic backup
   - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
   - At-most-once remote delivery & crash recovery (ws-client-state.json)
-non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant isolation]
+non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
 tests: "npm test (20/20 passing)"
 ```
 
@@ -158,9 +168,9 @@ Open the client's custom app / MCP dialog and fill in the fields directly:
 
 | Preset | Command (paste directly) |
 | :--- | :--- |
-| **Full (all 18 tools)** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
-| **Web Coding (`web-code`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
-| **Web Desktop & Browser (`web-desktop`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+| **Full (18 tools)** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
+| **Code (`web-code`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
+| **Desktop (`web-desktop`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
 
 > **Tip**: If the client cannot find `node` in `PATH`, replace `node` with the full path returned by `which node` (for example `/opt/homebrew/bin/node`).
 
@@ -201,7 +211,8 @@ Example: `"args": ["/path/to/MacCommander/mac-local-mcp.mjs", "--profile", "web-
 See [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example) to run `mac-agent.mjs` as a persistent per-user agent serving `local-ipc.sock`. Replace `YOUR_USERNAME` and verify the `node` path with `which node` (Apple Silicon defaults to `/opt/homebrew/bin/node`, Intel Macs typically use `/usr/local/bin/node`) plus your clone path (example assumes `~/MacCommander/mac-agent.mjs`) before loading with `launchctl`:
 
 ```bash
-cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist
+cp examples/local.private-mcp.agent.plist.example \
+  ~/Library/LaunchAgents/local.private-mcp.agent.plist
 launchctl load ~/Library/LaunchAgents/local.private-mcp.agent.plist
 ```
 
@@ -215,7 +226,9 @@ launchctl load ~/Library/LaunchAgents/local.private-mcp.agent.plist
 To enable background Accessibility actions (`vendor/ax-action`), compile `vendor/ax-action.swift`:
 
 ```bash
-swiftc -O -framework Foundation -framework ApplicationServices -framework AppKit vendor/ax-action.swift -o vendor/ax-action
+swiftc -O \
+  -framework Foundation -framework ApplicationServices -framework AppKit \
+  vendor/ax-action.swift -o vendor/ax-action
 ```
 
 GUI tools (`mac_screenshot`, `mac_desktop`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll`) additionally require installing the optional `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop` helper binary into your data directory and granting macOS **Accessibility** and **Screen Recording** permissions. When absent, those tools return a clear setup error instead of a raw `ENOENT` failure.

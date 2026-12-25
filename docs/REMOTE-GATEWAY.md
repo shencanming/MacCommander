@@ -1,6 +1,8 @@
 # Self-Hosted Remote MCP Gateway Specification
 
-> **Language**: English (with 中文 AI prompt included below) · **Applies to**: `mac-agent.mjs`, `mac-ws-client.mjs`, `mac-ws-client-state.mjs`
+> [← 返回中文首页](../README.md) · [English README](../README.en.md)
+>
+> **Language**: English (with 中文 AI prompt included below) · **Applies to**: [mac-agent.mjs](../mac-agent.mjs), [mac-ws-client.mjs](../mac-ws-client.mjs), [mac-ws-client-state.mjs](../mac-ws-client-state.mjs)
 
 MacCommander **does not operate a public hosted relay server** — your commands, files, and screenshots never pass through the author's infrastructure.
 

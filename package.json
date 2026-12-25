@@ -1,7 +1,21 @@
 {
   "name": "maccommander",
-  "version": "1.2.0",
-  "description": "Local-first macOS MCP server with sandboxed path policy, Unix socket IPC daemon, atomic file backups, process manager, document, browser, and desktop automation.",
+  "version": "1.0.0",
+  "description": "Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent — zero popups, zero npm install, local + self-hosted remote MCP.",
+  "homepage": "https://github.com/shencanming/MacCommander#readme",
+  "bugs": {
+    "url": "https://github.com/shencanming/MacCommander/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "macos",
+    "local-agent",
+    "gemini",
+    "chatgpt",
+    "claude",
+    "desktop-automation"
+  ],
   "type": "module",
   "license": "MIT",
   "engines": {

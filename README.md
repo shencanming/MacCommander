@@ -34,7 +34,7 @@
 
 ---
 
-## 一键部署（直接丢给你的 AI 助手）
+## 一键部署
 
 把仓库地址发给你的 AI 助手，附上这一句话就行：
 
@@ -46,7 +46,7 @@
 git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
 ```
 
-### 给 AI 助手的执行规范（别搞复杂）
+### 给 AI 助手的执行规范
 
 1. **不要**运行 `npm install`——本项目零外部 npm 依赖，克隆即可用。
 2. 直接执行上面的 `git clone ... && npm run setup`——它会自动校验 macOS 与 Node `>= 22`、生成带真实用户目录的 `agent.json`（默认 `localOnly: true`，绝不覆盖已有配置）、跑完自检测试，并输出带完整 `node` 路径的启动命令。
@@ -93,25 +93,35 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ```yaml
 name: MacCommander
+version: "1.0.0"
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
-  - Turning Gemini / ChatGPT / Claude web & chat clients into a full-machine macOS Local Agent (Codex / Claude Code-like control beyond single-folder limits)
+  - Turn Gemini / ChatGPT / Claude web & chat AI into a full-machine
+    macOS Local Agent (Codex / Claude Code-like control beyond one folder)
   - Zero-popup direct execution under user-configured agent.json policies
-  - Users who want local-only default OR a private AI-deployed remote VPS gateway
-install_local: "git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup -- --json"
+  - Local-only default OR private AI-deployed remote VPS gateway
+install_local: >-
+  git clone https://github.com/shencanming/MacCommander.git ~/MacCommander
+  && cd ~/MacCommander && npm run setup -- --json
 dependencies: zero npm install (vendored MIT ws@8.22.0)
-remote_protocol_spec: docs/REMOTE-GATEWAY.md  # WSS /agent/ws + HTTP poll fallback (no public relay)
-tools_total: 18
-  core_7: [mac_status, mac_shell, mac_process, mac_list_directory, mac_read_file, mac_write_file, mac_files]
-  ext_11: [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop, mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
+remote_protocol_spec: docs/REMOTE-GATEWAY.md  # WSS /agent/ws + HTTP poll
+tools:
+  total: 18
+  core_7:
+    [mac_status, mac_shell, mac_process, mac_list_directory,
+     mac_read_file, mac_write_file, mac_files]
+  ext_11:
+    [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop,
+     mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
 profiles: [full, web-code, web-desktop, antigravity, blender]
 safety_guarantees:
-  - destructiveHint: false (no per-step confirmation spam)
-  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots, macDenyWriteRoots) + optional sandbox-exec
-  - Per-path write lock, expectedSha256 optimistic lock, atomic auto-backup
+  - "destructiveHint: false (no per-step confirmation spam)"
+  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots,
+    macDenyWriteRoots) + optional sandbox-exec
+  - Per-path write lock, expectedSha256 optimistic lock, atomic backup
   - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
   - At-most-once remote delivery & crash recovery (ws-client-state.json)
-non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant isolation]
+non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
 tests: "npm test (20/20 passing)"
 ```
 
@@ -156,11 +166,11 @@ tests: "npm test (20/20 passing)"
 - **说明**：`macOS 本地控制 MCP 服务`
 - **命令**（任选一个预设，整行直接复制粘贴）：
 
-| 预设场景 | 命令（整行直接复制粘贴） |
+| 预设 | 命令（整行直接复制粘贴） |
 | :--- | :--- |
-| **完整版（全部 18 个工具）** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
-| **网页写代码（`web-code`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
-| **网页控桌面与浏览器（`web-desktop`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+| **完整版（18 工具）** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
+| **写代码（`web-code`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
+| **控桌面（`web-desktop`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
 
 > **小提示**：如果客户端提示找不到 `node`，把开头的 `node` 换成终端 `which node` 输出的完整路径（例如 `/opt/homebrew/bin/node`）。
 
@@ -201,7 +211,8 @@ tests: "npm test (20/20 passing)"
 参考 [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example)，可将 `mac-agent.mjs` 注册为用户级常驻服务来监听 `local-ipc.sock`。加载前请替换其中的 `YOUR_USERNAME`，并按 `which node` 核对 `node` 路径（Apple Silicon 默认为 `/opt/homebrew/bin/node`，Intel Mac 通常为 `/usr/local/bin/node`）与仓库克隆路径（默认示例为 `~/MacCommander/mac-agent.mjs`）：
 
 ```bash
-cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist
+cp examples/local.private-mcp.agent.plist.example \
+  ~/Library/LaunchAgents/local.private-mcp.agent.plist
 launchctl load ~/Library/LaunchAgents/local.private-mcp.agent.plist
 ```
 
@@ -215,7 +226,9 @@ launchctl load ~/Library/LaunchAgents/local.private-mcp.agent.plist
 如需启用后台无障碍操作（`vendor/ax-action`），可执行：
 
 ```bash
-swiftc -O -framework Foundation -framework ApplicationServices -framework AppKit vendor/ax-action.swift -o vendor/ax-action
+swiftc -O \
+  -framework Foundation -framework ApplicationServices -framework AppKit \
+  vendor/ax-action.swift -o vendor/ax-action
 ```
 
 GUI 工具（`mac_screenshot`、`mac_desktop`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll`）还需在数据目录安装可选的 `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop` 并授予 macOS **辅助功能**与**屏幕录制**权限。缺失时这些工具会返回清晰的安装引导提示，而不是原始 `ENOENT` 报错。
