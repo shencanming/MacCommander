@@ -51,20 +51,13 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ---
 
-## 为什么做 MacCommander？（对比市面普通 MCP）
+## MacCommander vs. Desktop Commander
 
-最初受 [Desktop Commander](https://desktopcommander.app/) 启发，针对网页/对话端 AI 操控 macOS 时的真实痛点从底层重做——不是又一个简陋的 shell/file 套壳：
+专为想在网页/对话端直接、无弹窗、全栈接管 Mac 的用户打造——一图看清相对 [Desktop Commander](https://desktopcommander.app/) 多做了什么、优化了什么：
 
-| 常见痛点 | 市面普通本地 MCP | MacCommander（macOS 原生版） |
-| :--- | :--- | :--- |
-| **反复弹确认窗 & 手动复制敲终端** | 每次操作弹窗确认，或者让用户不停在网页和终端之间来回复制命令 | **零确认窗直连、全栈一站式接管**：工具默认声明 `destructiveHint: false`，在你预先设定的 `agent.json` 策略（支持 `restricted` / `full` 权限模式）内直接以本机用户权限一气呵成跑完，不用反复点确认、也不用碰终端 |
-| **跑长命令直接卡超时** | 一直同步阻塞，直到对话客户端超时断连丢结果 | 阻塞等待统一封顶 `<= 15s`（`autoBackgroundMs` / `wait`），超时自动转入 `mac_process` 后台会话续跑 |
-| **改坏文件 / 并发写冲突** | 直接覆盖写入，没有校验和，也没有备份回滚 | 按路径串行写锁 + 临时文件原子重命名 + `expectedSha256` 乐观锁 + 写前自动备份（超过 `100` 份 / `14` 天自动清理） |
-| **权限太粗、容易误操作** | 无限制执行命令，或只有一层简单目录判断 | `macAllowedRoots` / `macWriteRoots` / `macDenyWriteRoots`（默认保护 `.ssh` / `.zshrc` / `LaunchAgents`）+ 危险命令拦截 + 可选 macOS `sandbox-exec` |
-| **宿主沙箱拦住桌面与浏览器** | 只能困在客户端子进程里，易被 TCC/沙箱限制 | 优先走 `LaunchAgent` 托管的 Unix Socket 守护进程（`local-ipc.sock`），未启动时自动惰性回退到进程内执行 |
-| **能力分散，要装五六个 MCP** | 往往只有终端 + 读写文件，文档/浏览器/GUI/3D 全得另装 | **一套 18 个工具全包**：终端、文件、PDF/DOCX/XLSX 文档、Chrome CDP、macOS 原生无障碍后台控制、Blender、代码符号、可选本地 LLM，并内置 `web-code` / `web-desktop` 预设 |
-| **安装折腾 / 依赖云端中转** | 需要 `npm install` / `npx` 拉包，或登录第三方云端中转 | **零 `npm install`**（纯 Node `>= 22`，内置 MIT `ws@8.22.0`）、**100% 纯本地**（`localOnly: true`），附带专为 AI 助手设计的 `npm run setup` 一键脚本 |
-| **排障日志泄露隐私** | 原始 stdout/stderr、文件内容、命令参数全往日志里 dump | 按日分片 `local-mcp-trace-YYYY-MM-DD.log`（保留 7 天）+ 闭集 `errorCode` 枚举，属性测试确保零密钥泄露 |
+<p align="center">
+  <img src="assets/comparison-zh.svg" width="100%" alt="MacCommander 对比 Desktop Commander" />
+</p>
 
 ---
 

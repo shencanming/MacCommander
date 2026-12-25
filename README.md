@@ -51,20 +51,13 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ---
 
-## Why MacCommander? (vs. Typical Local MCP)
+## MacCommander vs. Desktop Commander
 
-Inspired by [Desktop Commander](https://desktopcommander.app/), rebuilt natively for macOS to solve the real pain points you hit when connecting web/chat AI to your Mac:
+Built specifically for macOS power users who want zero-popup, full-stack local control right from chat — compared side-by-side with [Desktop Commander](https://desktopcommander.app/):
 
-| Pain Point | Typical Local MCP | MacCommander (Native macOS) |
-| :--- | :--- | :--- |
-| **Constant confirmation popups & Terminal copy-paste** | Ordinary web/local MCPs nag for confirmation on every step or force you to copy commands into Terminal by hand | **Direct end-to-end execution**: exposes `destructiveHint: false` annotations and runs directly under your signed-in macOS user permissions within your pre-configured `agent.json` policy (`restricted` or `full` mode) — zero per-step confirmation spam, zero manual Terminal bouncing |
-| **Long commands kill chat** | Blocks until the AI client hits a hard timeout and drops the call | Clamps blocking waits to `<= 15s` (`autoBackgroundMs` / `wait`) and automatically hands off long tasks to persistent `mac_process` sessions |
-| **Silent overwrites & lost files** | Raw in-place `writeFile` with no conflict detection or rollback | Per-path write locks, temp-file atomic rename, `expectedSha256` optimistic locking, and automatic pre-write backups (auto-pruned past `100` files / `14` days) |
-| **Coarse or missing security** | Unrestricted shell or a single basic path check | Explicit `macAllowedRoots`, `macWriteRoots`, `macDenyWriteRoots` (protects `.ssh` / `.zshrc` / `LaunchAgents`), `macCommandDenyPatterns`, and optional macOS `sandbox-exec` |
-| **Client sandboxes break GUI / Chrome** | Runs strictly trapped inside the client's child process | Prefers a persistent Unix Socket IPC daemon (`local-ipc.sock` via `LaunchAgent`), with automatic lazy in-process fallback when no daemon is running |
-| **Installing 5–6 separate MCPs** | Usually shell + files only; requires stitching separate tools for docs, browser, GUI, and 3D | **One 18-tool macOS suite**: Terminal, Files, PDF/DOCX/XLSX docs, CDP Chrome, native macOS Accessibility background control, Blender, code symbols, and optional local LLM — plus `--profile web-code` / `--profile web-desktop` presets |
-| **Heavy setup & cloud relays** | Requires `npm install` / `npx` downloads, or sends traffic through hosted relays | **Zero `npm install`** (pure Node `>= 22`, bundled MIT `ws@8.22.0`), **100% local-first** (`localOnly: true`), and a 1-command `npm run setup` built for AI assistants |
-| **Debugging leaks secrets** | Dumps raw stdout/stderr, file contents, or command args into logs | Daily sharded `local-mcp-trace-YYYY-MM-DD.log` (7-day retention) with a closed-set `errorCode` enum — property-tested to leak zero secrets |
+<p align="center">
+  <img src="assets/comparison-en.svg" width="100%" alt="MacCommander vs Desktop Commander" />
+</p>
 
 ---
 
