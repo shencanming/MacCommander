@@ -12,8 +12,8 @@
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-111827?style=flat&logo=apple&logoColor=white" />
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
-  <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 20/20" src="https://img.shields.io/badge/tests-20%2F20%20passing-10b981?style=flat" />
+  <img alt="0 npm install" src="https://img.shields.io/badge/deps-0%20npm%20install-6366f1?style=flat" />
+  <img alt="Tests 20/20" src="https://img.shields.io/badge/tests-20%2F20-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
