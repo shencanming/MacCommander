@@ -1,74 +1,134 @@
-# MacCommander
+<p align="center">
+  <img src="assets/logo.png" width="128" alt="MacCommander Logo" />
+</p>
 
-A local-first macOS Model Context Protocol (MCP) server with path policy controls, a Unix socket IPC daemon with automatic in-process fallback, per-path write locking, atomic file writes with backups, background process management, and optional browser, document, Blender, and desktop automation tools.
+<h1 align="center">MacCommander</h1>
 
-> **Security notice**: This is a high-privilege local assistant designed to run under your signed-in macOS user account. It is **not** a hardened multi-tenant container. Always configure `macAllowedRoots`, `macWriteRoots`, and `macDenyWriteRoots` in `agent.json` before connecting any AI client.
+<p align="center">
+  <strong>Local-first, native macOS MCP server — built for speed, safety, and full desktop control.</strong>
+</p>
+
+<p align="center">
+  <img alt="Platform: macOS" src="https://img.shields.io/badge/platform-macOS-111827?logo=apple&logoColor=white" />
+  <img alt="Node >= 22" src="https://img.shields.io/badge/node-%3E%3D22.0.0-0ea5e9?logo=node.js&logoColor=white" />
+  <img alt="Zero npm install" src="https://img.shields.io/badge/dependencies-zero%20npm%20install-6366f1" />
+  <img alt="Tests 14/14 passing" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981" />
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-64748b" />
+</p>
+
+<p align="center">
+  <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <img src="assets/banner.png" width="100%" alt="MacCommander — Native macOS MCP Server Overview" />
+</p>
+
+**MacCommander** connects AI assistants (Claude Desktop, Cursor, Antigravity, Gemini CLI, and any stdio MCP client) to your Mac with bounded terminal execution, atomic file operations, defense-in-depth path policies, background process sessions, a fail-safe Unix socket daemon, and optional browser, document, Blender, local LLM, and native macOS Accessibility desktop automation.
+
+> [!IMPORTANT]
+> **Security notice**: MacCommander runs under your signed-in macOS user account as a high-privilege local assistant — it is **not** a hardened multi-tenant container. Always configure `macAllowedRoots`, `macWriteRoots`, and `macDenyWriteRoots` in `agent.json` before connecting any AI client.
+
+---
+
+## Why MacCommander?
+
+Inspired by [Desktop Commander](https://desktopcommander.app/), engineered specifically for macOS reliability:
+
+| Capability | What MacCommander guarantees |
+| :--- | :--- |
+| **Bounded Blocking Waits (`<= 15s`)** | `mac_shell` (`autoBackgroundMs`) and `mac_process` (`wait`) clamp blocking waits to `<= 15000ms` and automatically hand off long-running commands to background sessions so clients never hit hard timeouts. |
+| **Atomic Writes & Backups** | Per-path write locking, staging file + atomic rename, optional `expectedSha256` optimistic locking, and automatic backups (pruned past `100` files or `14` days). |
+| **Defense-in-Depth Policy** | Explicit `macAllowedRoots`, `macWriteRoots`, `macDenyWriteRoots`, command deny patterns (`macCommandDenyPatterns`), and optional macOS `sandbox-exec` isolation. |
+| **Fail-Safe Local IPC Daemon** | Prefers a persistent Unix socket (`local-ipc.sock`) served via `LaunchAgent`, with automatic lazy in-process fallback when no daemon is running. |
+| **Zero `npm install` Setup** | Pure Node.js (`>= 22.0.0`) with MIT-licensed `ws@8.22.0` vendored in `vendor/ws/`. Clone, configure, and run. |
+| **Sanitized Observability** | Daily sharded logs (`local-mcp-trace-YYYY-MM-DD.log`, 7-day retention) with a closed-set `errorCode` enum — never logs file contents, command arguments, or secrets. |
+
+---
 
 ## Architecture
 
-```text
-MCP Client (Claude Desktop / Cursor / Gemini / etc.)
-  │  stdio (JSON-RPC)
-  ▼
-mac-local-mcp.mjs  (daily sharded trace + closed-set errorCode)
-  │  Unix socket: local-ipc.sock (with automatic in-process fallback)
-  ▼
-mac-agent.mjs  (policy checks, write locks, backups, tool dispatch)
+```mermaid
+flowchart TB
+  Client["MCP Client (Claude Desktop / Cursor / Antigravity / Gemini)"]
+  Entry["mac-local-mcp.mjs (stdio JSON-RPC, Tool Filter, Daily Trace)"]
+  Sock["Unix Socket: local-ipc.sock"]
+  Fallback["Automatic In-Process Fallback"]
+  Agent["mac-agent.mjs (Path Policy, Write Locks, Sandbox)"]
+  Core["Core Tools (Shell / Process / Files / Documents)"]
+  Ext["Optional Extensions (Browser / Blender / Code / LLM / Desktop AX)"]
+
+  Client -->|"stdio (JSON-RPC)"| Entry
+  Entry -->|"Preferred IPC"| Sock
+  Entry -.->|"If socket unavailable"| Fallback
+  Sock --> Agent
+  Fallback --> Agent
+  Agent --> Core
+  Agent --> Ext
 ```
 
-- **Local-first**: Defaults to `localOnly: true`. No external server or cloud gateway is required.
-- **Fail-safe transport**: Uses `local-ipc.sock` when a background daemon is running, and lazily falls back to in-process execution if the socket is unavailable.
-- **Bounded blocking waits**: Shell `autoBackgroundMs` and process `wait` timeouts are clamped to `<= 15000ms` so tool calls stay safely beneath client timeouts.
-- **Sanitized observability**: Writes daily sharded logs (`local-mcp-trace-YYYY-MM-DD.log`, 7-day retention) with a closed-set `errorCode` enum and never logs file contents, command arguments, or raw error text.
+- **Local-first by default**: Ships with `localOnly: true` — no cloud relay or external server required.
+- **macOS-native**: Uses `/bin/zsh`, Unix process groups, Unix domain sockets, `LaunchAgent`, `sandbox-exec`, JXA (`osascript`), and Accessibility (`vendor/ax-action.swift`). Windows is not supported.
 
-## Tool Overview
+---
 
-### Core (zero extra binary dependencies)
+## Tool Capabilities
 
-| Tool | Purpose |
+### Core Tools (7 tools — zero extra binary dependencies)
+
+| Tool | Description |
 | :--- | :--- |
-| `mac_status` | Runtime status, permissions, policy summary, and recent logs |
-| `mac_shell` | Terminal command execution with automatic background handoff |
+| `mac_status` | Runtime identity, permissions, policy summary, `desktopHelperAvailable` / `axActionAvailable`, and optional recent logs |
+| `mac_shell` | Terminal command execution with automatic background handoff (`autoBackgroundMs <= 15s`) |
 | `mac_process` | Persistent background terminal sessions (`start`, `output`, `wait`, `input`, `terminate`, `list`) |
-| `mac_list_directory` | Directory listing with optional depth and pagination |
-| `mac_read_file` | UTF-8 text reading with SHA-256 and line pagination |
-| `mac_write_file` | Atomic file writes with `expectedSha256` optimistic locking and automatic backups |
-| `mac_files` | Search, edit, patch, copy, move, and document extraction/conversion (`TXT`/`MD`/`PDF`/`DOCX`/`XLSX`) |
+| `mac_list_directory` | Directory listing with configurable `depth` (`1–5`), `offset`, and `limit` pagination |
+| `mac_read_file` | UTF-8 text reads with SHA-256 hash and line-range pagination |
+| `mac_write_file` | Atomic writes with `expectedSha256` optimistic locking and automatic backups |
+| `mac_files` | Search, edit, patch, copy, move, and document extraction/conversion (`TXT` / `MD` / `PDF` / `DOCX` / `XLSX`) |
 
-### Optional Extensions (require external setup)
+### Optional Extensions (11 tools — external setup as needed)
 
 | Tool | Requirement / Caveat |
 | :--- | :--- |
-| `mac_browser` | Headless/CDP Chrome automation |
-| `mac_blender` | Running Blender session connected via `private-mcp-blender-bridge.py` |
-| `mac_code` | Symbol navigation/editing. Uses Python `ast` for `.py` files; non-Python languages currently use regex and brace counting, so avoid blind `replace_symbol` edits on complex JS/TS/Swift files |
-| `mac_llm` | Optional offloading to an OpenAI-compatible endpoint configured in `llm-providers.json` (disabled/empty by default) |
-| `mac_desktop`, `mac_screenshot`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll` | Native macOS desktop control requires compiling `vendor/ax-action.swift` and/or providing the optional `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop` helper binary, plus macOS Accessibility and Screen Recording permissions |
+| `mac_browser` | Headless / CDP Chrome automation (uses vendored `ws@8.22.0`) |
+| `mac_blender` | Running Blender instance connected via `private-mcp-blender-bridge.py` |
+| `mac_code` | Symbol navigation & editing (uses Python `ast` for `.py`; regex/brace matching for other languages — review complex edits) |
+| `mac_llm` | Optional offloading to an OpenAI-compatible gateway configured in `llm-providers.json` (disabled by default) |
+| `mac_desktop`, `mac_screenshot`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll` | Native macOS GUI control via `vendor/ax-action` and/or optional `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop`, plus macOS Accessibility & Screen Recording permissions |
 
-## Requirements
+---
 
-- macOS
-- Node.js `>= 22.0.0` (tested on Node `24.16.0`)
-- Python 3 (for `mac-document-helper.py` and `private-mcp-blender-bridge.py`)
+## Quick Start (3 Minutes)
 
-## Quick Start
+### 1. Clone the repository
 
-1. Copy the example configuration to your data directory (`~/Library/Application Support/Private MCP` by default, or override via `PRIVATE_MCP_DATA_DIR`):
+```bash
+git clone https://github.com/shencanming/MacCommander.git
+cd MacCommander
+```
+
+### 2. Create your local config
+
+Copy `agent.example.json` to your data directory (`~/Library/Application Support/Private MCP` by default, or override with `PRIVATE_MCP_DATA_DIR`):
 
 ```bash
 mkdir -p "$HOME/Library/Application Support/Private MCP"
 cp agent.example.json "$HOME/Library/Application Support/Private MCP/agent.json"
 ```
 
-2. Edit `agent.json` and replace `YOUR_USERNAME` with your macOS username. Keep `localOnly: true` unless you explicitly configure a remote gateway.
+Edit `agent.json` and replace `YOUR_USERNAME` with your macOS username. Keep `localOnly: true` for purely local usage.
 
-3. Run the test suite:
+### 3. Verify locally
 
 ```bash
 npm test
 ```
 
-4. Register the server with your MCP client (example):
+All **14** unit and property tests run in ~1 second using Node's built-in test runner (`node --test`).
+
+### 4. Register with your MCP client
+
+Add to your client config (e.g. Claude Desktop `claude_desktop_config.json` or Cursor MCP settings):
 
 ```json
 {
@@ -81,13 +141,40 @@ npm test
 }
 ```
 
-## Optional Background Daemon (`LaunchAgent`)
+#### Tool Profiles & Filtering
 
-See `examples/local.private-mcp.agent.plist.example` to run `mac-agent.mjs` as a persistent per-user agent serving `local-ipc.sock`. Replace `YOUR_USERNAME` and the `node` path before loading with `launchctl`.
+Keep client context lean by exposing only the tools you need via `--profile` or `--exclude`:
 
-## Optional: Native macOS Desktop Automation
+| Profile | Included / Excluded Tools |
+| :--- | :--- |
+| `full` *(default)* | All 18 tools |
+| `antigravity` | Excludes `mac_shell`, `mac_process`, `mac_list_directory`, `mac_read_file`, `mac_write_file` |
+| `web-code` | `mac_status`, `mac_shell`, `mac_process`, `mac_list_directory`, `mac_read_file`, `mac_write_file`, `mac_files`, `mac_code`, `mac_llm` |
+| `web-desktop` | `mac_status`, `mac_shell`, `mac_files`, `mac_screenshot`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll`, `mac_desktop`, `mac_browser`, `mac_llm` |
+| `blender` | `mac_status`, `mac_files`, `mac_blender`, `mac_screenshot` |
 
-`mac_status` works out of the box without any helper binary and reports `desktopHelperAvailable` / `axActionAvailable` alongside runtime metadata.
+Example: `"args": ["/path/to/MacCommander/mac-local-mcp.mjs", "--profile", "web-code"]`.
+
+---
+
+## Advanced & Optional Setup
+
+<details>
+<summary><strong>Background Daemon (macOS LaunchAgent)</strong></summary>
+
+See `examples/local.private-mcp.agent.plist.example` to run `mac-agent.mjs` as a persistent per-user agent serving `local-ipc.sock`. Replace `YOUR_USERNAME` and the `node` binary path before loading with `launchctl`:
+
+```bash
+cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist
+launchctl load ~/Library/LaunchAgents/local.private-mcp.agent.plist
+```
+
+</details>
+
+<details>
+<summary><strong>Native macOS Desktop Automation</strong></summary>
+
+`mac_status` works out of the box without any helper binary and reports `desktopHelperAvailable` and `axActionAvailable` alongside runtime metadata.
 
 To enable background Accessibility actions (`vendor/ax-action`), compile `vendor/ax-action.swift`:
 
@@ -95,15 +182,28 @@ To enable background Accessibility actions (`vendor/ax-action`), compile `vendor
 swiftc -O -framework Foundation -framework ApplicationServices -framework AppKit vendor/ax-action.swift -o vendor/ax-action
 ```
 
-GUI tools (`mac_screenshot`, `mac_desktop`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll`) additionally require installing the optional `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop` helper binary into your data directory and granting macOS **Accessibility** and **Screen Recording** permissions. If the binary is absent, these tools return a clear setup error instead of a raw `ENOENT` failure.
+GUI tools (`mac_screenshot`, `mac_desktop`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll`) additionally require installing the optional `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop` helper binary into your data directory and granting macOS **Accessibility** and **Screen Recording** permissions. When absent, those tools return a clear setup error instead of a raw `ENOENT` failure.
 
-## Optional Integrations
+</details>
+
+<details>
+<summary><strong>Optional Integrations (rtk / Remote Transport)</strong></summary>
 
 - **Command rewriting (`rtk`)**: Disabled by default. Set `PRIVATE_MCP_ENABLE_RTK=1` to opt in to automatic `rtk rewrite` in `mac_shell` (pass `raw: true` to bypass per call).
-- **Remote transport (`mac-ws-client*.mjs` / HTTP polling)**: Disabled by default (`localOnly: true` in `agent.json`). The WebSocket client (`mac-ws-client.mjs` / `mac-ws-client-state.mjs`) and HTTP polling loop remain available for users who explicitly configure a remote HTTPS gateway.
+- **Remote transport (`mac-ws-client*.mjs` / HTTP polling)**: Disabled by default (`localOnly: true` in `agent.json`). The WebSocket client (`mac-ws-client.mjs` / `mac-ws-client-state.mjs`) and HTTP polling loop remain available if you explicitly configure a remote HTTPS gateway.
+
+</details>
+
+---
+
+## Requirements
+
+- **macOS** *(uses `/bin/zsh`, Unix sockets, `sandbox-exec`, `LaunchAgent`, Accessibility)*
+- **Node.js `>= 22.0.0`** *(tested on Node `24.16.0`)*
+- **Python 3** *(for `mac-document-helper.py` and `private-mcp-blender-bridge.py`)*
 
 ## License
 
-MIT.
+MIT — see [LICENSE](LICENSE).
 
 `vendor/ws/` bundles [`ws`](https://github.com/websockets/ws) `8.22.0` under the MIT License (see `vendor/ws/LICENSE`).

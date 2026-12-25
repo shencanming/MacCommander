@@ -1,0 +1,209 @@
+<p align="center">
+  <img src="assets/logo.png" width="128" alt="MacCommander Logo" />
+</p>
+
+<h1 align="center">MacCommander</h1>
+
+<p align="center">
+  <strong>专为 macOS 打造的本地优先 MCP 服务 — 更快、更稳、更安全地连接 AI 与你的 Mac。</strong>
+</p>
+
+<p align="center">
+  <img alt="平台: macOS" src="https://img.shields.io/badge/platform-macOS-111827?logo=apple&logoColor=white" />
+  <img alt="Node >= 22" src="https://img.shields.io/badge/node-%3E%3D22.0.0-0ea5e9?logo=node.js&logoColor=white" />
+  <img alt="零 npm install 依赖" src="https://img.shields.io/badge/dependencies-zero%20npm%20install-6366f1" />
+  <img alt="测试 14/14 通过" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981" />
+  <img alt="协议 MIT" src="https://img.shields.io/badge/license-MIT-64748b" />
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | <strong>简体中文</strong>
+</p>
+
+<p align="center">
+  <img src="assets/banner.png" width="100%" alt="MacCommander — macOS 原生本地 MCP 服务总览" />
+</p>
+
+**MacCommander** 让 Claude Desktop、Cursor、Antigravity、Gemini CLI 等任意 stdio MCP 客户端安全接入你的 Mac：提供受控终端与后台进程、带备份与校验的原子文件写入、纵深路径与沙箱策略、Unix Socket 常驻守护进程（含自动进程内回退），以及可选的浏览器、文档处理、Blender、本地 LLM 与 macOS 原生无障碍桌面自动化能力。
+
+> [!IMPORTANT]
+> **安全提示**：MacCommander 以你当前登录的 macOS 用户权限运行，属于高权限本地助手，**不是**多租户强隔离容器。连接任何 AI 客户端前，请务必在 `agent.json` 中配置好 `macAllowedRoots`、`macWriteRoots` 与 `macDenyWriteRoots`。
+
+---
+
+## 为什么做 MacCommander？
+
+最初受 [Desktop Commander](https://desktopcommander.app/) 启发，针对 macOS 日常高频使用场景重新打磨的核心工程保障：
+
+| 核心特性 | MacCommander 的保障机制 |
+| :--- | :--- |
+| **阻塞等待封顶（`<= 15s`）** | `mac_shell`（`autoBackgroundMs`）与 `mac_process`（`wait`）统一封顶 `<= 15000ms`，超时自动转入后台会话，彻底避免 AI 客户端硬超时断连。 |
+| **原子写入 + 乐观锁 + 自动备份** | 按路径串行加锁、临时文件写入后原子重命名、支持 `expectedSha256` 冲突检测，写前自动备份（超过 `100` 份或 `14` 天自动清理）。 |
+| **纵深路径与沙箱策略** | 支持读写白名单（`macAllowedRoots` / `macWriteRoots`）、禁写黑名单（`macDenyWriteRoots`）、危险命令拦截（`macCommandDenyPatterns`）及可选 macOS `sandbox-exec`。 |
+| **双保险本地 IPC 架构** | 优先走 `LaunchAgent` 托管的 Unix Socket（`local-ipc.sock`）；守护进程未启动时自动惰性回退到进程内执行，开箱即用。 |
+| **零 `npm install` 克隆即跑** | 纯 Node.js（`>= 22.0.0`），已内置 MIT 协议的 `ws@8.22.0`（位于 `vendor/ws/`），无需安装第三方包。 |
+| **脱敏可观测日志** | 按日分片日志（`local-mcp-trace-YYYY-MM-DD.log`，保留 7 天）配合闭集 `errorCode` 枚举——绝不记录文件内容、命令参数或密钥。 |
+
+---
+
+## 架构总览
+
+```mermaid
+flowchart TB
+  Client["MCP 客户端 (Claude Desktop / Cursor / Antigravity / Gemini)"]
+  Entry["mac-local-mcp.mjs (stdio JSON-RPC / 工具过滤 / 按日日志)"]
+  Sock["Unix Socket: local-ipc.sock"]
+  Fallback["自动进程内回退"]
+  Agent["mac-agent.mjs (路径策略 / 写锁 / 沙箱)"]
+  Core["核心工具 (终端 / 进程 / 文件 / 文档)"]
+  Ext["可选扩展 (浏览器 / Blender / 代码 / LLM / 桌面 AX)"]
+
+  Client -->|"stdio (JSON-RPC)"| Entry
+  Entry -->|"优先 IPC"| Sock
+  Entry -.->|"Socket 不可用时"| Fallback
+  Sock --> Agent
+  Fallback --> Agent
+  Agent --> Core
+  Agent --> Ext
+```
+
+- **默认纯本地**：`localOnly: true`，不需要云端中转或外部服务器。
+- **仅限 macOS**：深度依赖 `/bin/zsh`、Unix 进程组、Unix Socket、`LaunchAgent`、`sandbox-exec`、JXA（`osascript`）和无障碍接口（`vendor/ax-action.swift`），不支持 Windows。
+
+---
+
+## 工具能力一览
+
+### 核心工具（7 个，零额外二进制依赖）
+
+| 工具名 | 功能说明 |
+| :--- | :--- |
+| `mac_status` | 查看运行身份、权限、路径策略、`desktopHelperAvailable` / `axActionAvailable` 及可选最近日志 |
+| `mac_shell` | 执行终端命令，长耗时任务自动转入后台会话（`autoBackgroundMs <= 15s`） |
+| `mac_process` | 管理持久化后台终端会话（`start` / `output` / `wait` / `input` / `terminate` / `list`） |
+| `mac_list_directory` | 目录浏览，支持 `depth`（`1–5`）、`offset` 与 `limit` 分页 |
+| `mac_read_file` | UTF-8 文本读取，返回 SHA-256 校验和并支持按行分页 |
+| `mac_write_file` | 原子写入，支持 `expectedSha256` 乐观锁与自动备份 |
+| `mac_files` | 搜索、编辑、补丁、复制、移动，以及文档提取/转换（`TXT` / `MD` / `PDF` / `DOCX` / `XLSX`） |
+
+### 可选扩展（11 个，按需配置）
+
+| 工具名 | 依赖 / 说明 |
+| :--- | :--- |
+| `mac_browser` | Headless / CDP Chrome 自动化（基于内置 `ws@8.22.0`） |
+| `mac_blender` | 通过 `private-mcp-blender-bridge.py` 连接运行中的 Blender |
+| `mac_code` | 代码符号导航与编辑（`.py` 使用 Python `ast`；其他语言采用正则与括号匹配，复杂 JS/TS/Swift 建议配合复核） |
+| `mac_llm` | 可选调用 `llm-providers.json` 配置的 OpenAI 兼容网关（默认关闭/为空） |
+| `mac_desktop`、`mac_screenshot`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll` | 原生 macOS 桌面控制，需编译 `vendor/ax-action` 和/或提供可选 `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop`，并授予“辅助功能”与“屏幕录制”权限 |
+
+---
+
+## 3 分钟快速上手
+
+### 1. 克隆仓库
+
+```bash
+git clone https://github.com/shencanming/MacCommander.git
+cd MacCommander
+```
+
+### 2. 复制并修改配置文件
+
+将 `agent.example.json` 复制到数据目录（默认为 `~/Library/Application Support/Private MCP`，可用 `PRIVATE_MCP_DATA_DIR` 覆盖）：
+
+```bash
+mkdir -p "$HOME/Library/Application Support/Private MCP"
+cp agent.example.json "$HOME/Library/Application Support/Private MCP/agent.json"
+```
+
+打开 `agent.json`，把其中的 `YOUR_USERNAME` 替换为你的 macOS 用户名。纯本地使用保持 `localOnly: true` 即可。
+
+### 3. 运行自检测试
+
+```bash
+npm test
+```
+
+基于 Node 内置测试运行器（`node --test`），**14/14** 测试约 1 秒内全部跑完。
+
+### 4. 接入你的 MCP 客户端
+
+在 Claude Desktop（`claude_desktop_config.json`）、Cursor 或其他 MCP 客户端配置中添加：
+
+```json
+{
+  "mcpServers": {
+    "maccommander": {
+      "command": "node",
+      "args": ["/path/to/MacCommander/mac-local-mcp.mjs"]
+    }
+  }
+}
+```
+
+#### 按场景精简工具（`--profile` / `--exclude`）
+
+可以通过参数只暴露当前客户端需要的工具，节省上下文：
+
+| Profile | 包含 / 排除范围 |
+| :--- | :--- |
+| `full` *(默认)* | 全部 18 个工具 |
+| `antigravity` | 排除 `mac_shell`、`mac_process`、`mac_list_directory`、`mac_read_file`、`mac_write_file` |
+| `web-code` | `mac_status`、`mac_shell`、`mac_process`、`mac_list_directory`、`mac_read_file`、`mac_write_file`、`mac_files`、`mac_code`、`mac_llm` |
+| `web-desktop` | `mac_status`、`mac_shell`、`mac_files`、`mac_screenshot`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll`、`mac_desktop`、`mac_browser`、`mac_llm` |
+| `blender` | `mac_status`、`mac_files`、`mac_blender`、`mac_screenshot` |
+
+示例：`"args": ["/path/to/MacCommander/mac-local-mcp.mjs", "--profile", "web-code"]`。
+
+---
+
+## 进阶与可选配置
+
+<details>
+<summary><strong>后台常驻守护进程（macOS LaunchAgent）</strong></summary>
+
+参考 `examples/local.private-mcp.agent.plist.example`，可将 `mac-agent.mjs` 注册为用户级常驻服务来监听 `local-ipc.sock`。加载前请替换其中的 `YOUR_USERNAME` 和 `node` 路径：
+
+```bash
+cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist
+launchctl load ~/Library/LaunchAgents/local.private-mcp.agent.plist
+```
+
+</details>
+
+<details>
+<summary><strong>原生 macOS 桌面自动化（ax-action 编译说明）</strong></summary>
+
+`mac_status` 无需任何额外辅助程序即可开箱运行，并会返回 `desktopHelperAvailable` 与 `axActionAvailable` 状态。
+
+如需启用后台无障碍操作（`vendor/ax-action`），可执行：
+
+```bash
+swiftc -O -framework Foundation -framework ApplicationServices -framework AppKit vendor/ax-action.swift -o vendor/ax-action
+```
+
+GUI 工具（`mac_screenshot`、`mac_desktop`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll`）还需在数据目录安装可选的 `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop` 并授予 macOS **辅助功能**与**屏幕录制**权限。缺失时这些工具会返回清晰的安装引导提示，而不是原始 `ENOENT` 报错。
+
+</details>
+
+<details>
+<summary><strong>其他可选集成（rtk / 远程传输）</strong></summary>
+
+- **命令精简改写（`rtk`）**：默认关闭。设置环境变量 `PRIVATE_MCP_ENABLE_RTK=1` 后才会在 `mac_shell` 中启用 `rtk rewrite`（单次调用传 `raw: true` 可跳过）。
+- **远程传输（`mac-ws-client*.mjs` / HTTP 轮询）**：默认关闭（`agent.json` 中 `localOnly: true`）。如需接入自建 HTTPS 网关，仍保留了可选的 WebSocket 客户端与 HTTP 轮询分支。
+
+</details>
+
+---
+
+## 环境要求
+
+- **macOS** *（依赖 `/bin/zsh`、Unix Socket、`sandbox-exec`、`LaunchAgent` 与无障碍接口）*
+- **Node.js `>= 22.0.0`** *（已在 Node `24.16.0` 验证通过）*
+- **Python 3** *（用于 `mac-document-helper.py` 与 `private-mcp-blender-bridge.py`）*
+
+## 开源协议
+
+MIT — 详见 [LICENSE](LICENSE)。
+
+`vendor/ws/` 内置了 MIT 协议的 [`ws`](https://github.com/websockets/ws) `8.22.0`（详见 `vendor/ws/LICENSE`）。
