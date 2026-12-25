@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/banner.png" width="100%" alt="MacCommander — macOS 原生本地 MCP 服务总览" />
+  <img src="assets/banner.svg" width="100%" alt="MacCommander — 在 Gemini、ChatGPT 和 Claude 中操控你的 Mac" />
 </p>
 
 命令行编程工具（CLI）本身已经自带一堆终端和文件工具。**MacCommander 专门为支持 Local MCP 的网页/对话端 AI（Gemini、ChatGPT、Claude Desktop 等）打造**——只需直接填一行本地启动命令（`node /path/to/MacCommander/mac-local-mcp.mjs`），就能让对话助手获得受控终端与后台进程、带备份与校验的原子文件写入、纵深路径与沙箱策略、文档处理、浏览器自动化、Blender 控制与 macOS 原生无障碍桌面自动化能力。

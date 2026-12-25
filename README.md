@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/banner.png" width="100%" alt="MacCommander — Native macOS MCP Server Overview" />
+  <img src="assets/banner.svg" width="100%" alt="MacCommander — Use your Mac from Gemini, ChatGPT, and Claude" />
 </p>
 
 Coding CLIs already ship with built-in shell and file tools. **MacCommander is built specifically for web & chat AI clients (Gemini, ChatGPT, Claude Desktop) that support Local MCP** — add one local startup command (`node /path/to/MacCommander/mac-local-mcp.mjs`) and give your chat assistant bounded terminal execution, atomic file operations with backups, defense-in-depth path policies, background process sessions, document conversion, browser automation, Blender control, and native macOS Accessibility desktop automation.
