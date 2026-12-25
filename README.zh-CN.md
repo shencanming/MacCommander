@@ -122,13 +122,20 @@ npm test
 
 ### 4. 添加到 Gemini / ChatGPT / Claude 本地 MCP
 
-在客户端的**本地 MCP**设置中直接填入启动命令和参数即可（和添加其他本地 MCP 一样）：
+打开客户端的「设置自定义的关联应用」对话框，按以下字段直接填写：
 
-| 预设场景 | Command（命令） | Arguments（参数） |
-| :--- | :--- | :--- |
-| **完整版（全部 18 个工具）** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs` |
-| **网页写代码（`web-code`）** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
-| **网页控桌面与浏览器（`web-desktop`）** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+- **选择设置方法**：`本地 MCP`
+- **服务器名称**：`MacCommander`
+- **说明**：`macOS 本地控制 MCP 服务`
+- **命令**（任选一个预设，整行直接复制粘贴）：
+
+| 预设场景 | 命令（整行直接复制粘贴） |
+| :--- | :--- |
+| **完整版（全部 18 个工具）** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
+| **网页写代码（`web-code`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
+| **网页控桌面与浏览器（`web-desktop`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+
+> **小提示**：如果客户端提示找不到 `node`，把开头的 `node` 换成终端 `which node` 输出的完整路径（例如 `/opt/homebrew/bin/node`）。
 
 如果是使用 JSON 配置文件的客户端（如 Claude Desktop 的 `claude_desktop_config.json`）：
 

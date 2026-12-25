@@ -122,13 +122,20 @@ All **14** unit and property tests run in ~1 second using Node's built-in test r
 
 ### 4. Add to Gemini / ChatGPT / Claude Local MCP
 
-If your client asks for a **Command** and **Arguments** directly (as in Gemini / ChatGPT Local MCP settings), paste:
+Open the client's custom app / MCP dialog and fill in the fields directly:
 
-| Preset | Command | Arguments |
-| :--- | :--- | :--- |
-| **Full (all 18 tools)** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs` |
-| **Web Coding (`web-code`)** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
-| **Web Desktop & Browser (`web-desktop`)** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+- **Setup method**: **Local MCP**
+- **Server Name**: `MacCommander`
+- **Description**: `Local macOS MCP server`
+- **Command** *(pick one preset and paste as a single line)*:
+
+| Preset | Command (paste directly) |
+| :--- | :--- |
+| **Full (all 18 tools)** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
+| **Web Coding (`web-code`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
+| **Web Desktop & Browser (`web-desktop`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+
+> **Tip**: If the client cannot find `node` in `PATH`, replace `node` with the full path returned by `which node` (for example `/opt/homebrew/bin/node`).
 
 Or, for JSON-based clients (`claude_desktop_config.json`, etc.):
 
