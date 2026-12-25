@@ -77,7 +77,7 @@ Benchmarked against typical single-purpose GitHub MCP servers and [Desktop Comma
 
 ---
 
-## Self-Hosted Remote MCP (Deploy with Your AI)
+## Self-Hosted Remote MCP
 
 MacCommander **does not run a public relay server** — your commands and files never touch the author's infrastructure.
 

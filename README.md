@@ -77,7 +77,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ---
 
-## 自建远程 MCP 网关（让你的 AI 帮你一键部署）
+## 自建远程 MCP 网关
 
 **本开源项目不提供公共中转服务器** —— 你的命令、文件与截图绝不会经过作者的服务器。
 
