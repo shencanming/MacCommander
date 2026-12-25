@@ -1,0 +1,20 @@
+{
+  "localOnly": true,
+  "transport": "local",
+  "publicUrl": null,
+  "macAgentKey": "",
+  "macAccessMode": "restricted",
+  "macSandboxMode": "off",
+  "macAllowKeychainRead": false,
+  "macAllowedRoots": [
+    "/Users/YOUR_USERNAME"
+  ],
+  "macWriteRoots": [
+    "/Users/YOUR_USERNAME"
+  ],
+  "macDenyWriteRoots": [
+    "/Users/YOUR_USERNAME/.ssh",
+    "/Users/YOUR_USERNAME/.zshrc",
+    "/Users/YOUR_USERNAME/Library/LaunchAgents"
+  ]
+}

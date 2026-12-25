@@ -1,0 +1,25 @@
+# Local runtime configuration & secrets
+agent.json
+llm-providers.json
+chatgpt-client.json
+local-ipc.json
+local-ipc.sock
+pairing.json
+progress-report-state.json
+rule-audit-lock.json
+ws-client-state.json
+ws-instance-id
+
+# Logs, caches, profiles & backups
+*.log
+backups/
+_archive-backups/
+browser-profile/
+Private MCP Desktop.app/
+*.before-*
+*-backup-*
+node_modules/
+.DS_Store
+
+# Compiled helper binaries
+vendor/ax-action
