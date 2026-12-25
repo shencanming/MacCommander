@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>把 Gemini、ChatGPT、Claude 等网页/对话端 AI，直接变成像 Codex 一样的 Mac 本地全能 Agent —— 突破“只能看单个文件夹”的限制，一行命令让对话框接管整台电脑。</strong>
+  <strong>把 Gemini、ChatGPT、Claude 等网页/对话端 AI，直接变成像 Codex 一样的 Mac 本地全能 Agent —— 突破“只能看单个文件夹”的牢笼，一行命令让对话框直接接管整台电脑。</strong>
 </p>
 
 <p align="center">

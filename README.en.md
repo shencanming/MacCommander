@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent like Codex — break out of single-folder sandboxes and control your entire Mac with one command.</strong>
+  <strong>Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent like Codex — break out of single-folder limits and control your entire Mac with one command.</strong>
 </p>
 
 <p align="center">
