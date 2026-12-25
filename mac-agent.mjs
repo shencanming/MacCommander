@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import {randomUUID,createHash} from 'node:crypto';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createAgentDeliveryState} from './mac-ws-client-state.mjs';
 import {createMacProcessManager} from './mac-process-manager.mjs';
 import {createMacFileService} from './mac-file-ops.mjs';
@@ -478,7 +478,10 @@ export async function execute(tool,args,helper,context={}){
 
 async function main(){
  const cfgPath=path.join(dataDir,'agent.json');
- const cfg=JSON.parse(await fs.readFile(cfgPath,'utf8'));
+ let rawCfg;
+ try{rawCfg=await fs.readFile(cfgPath,'utf8');}
+ catch(e){if(e?.code==='ENOENT')throw Error(`Agent config not found at "${cfgPath}". Run "npm run setup" first (or copy agent.example.json).`);throw e;}
+ const cfg=JSON.parse(rawCfg);
  const localOnly=cfg.localOnly===true||process.env.PRIVATE_MCP_LOCAL_ONLY==='1';
  configuredPublicUrl=localOnly?null:cfg.publicUrl;
  let base=null;
@@ -597,4 +600,5 @@ async function main(){
   }catch(e){console.error(new Date().toISOString(),e.message);await new Promise(r=>setTimeout(r,3000));}
  }
 }
-if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1;});
+const canonicalPath=p=>{try{return fsSync.realpathSync(p);}catch{return path.resolve(p);}};
+if(process.argv[1]&&pathToFileURL(canonicalPath(process.argv[1])).href===import.meta.url)main().catch(e=>{console.error(e.message);process.exitCode=1;});

@@ -652,9 +652,17 @@ function loadFallbackAgent() {
         });
       } catch (err) {
         process.stderr.write(`[maccommander] Failed to read agent.json, using default restricted policy: ${err.message}\n`);
+        const home = os.homedir();
         mod.configureAccessPolicy({
           mode: 'restricted',
-          allowedRoots: [os.homedir()]
+          allowedRoots: [home],
+          writeRoots: [home],
+          denyWriteRoots: [
+            path.join(home, '.ssh'),
+            path.join(home, '.zshrc'),
+            path.join(home, 'Library', 'LaunchAgents')
+          ],
+          sandboxMode: 'off'
         });
       }
       return mod;
@@ -768,7 +776,8 @@ async function handleRequest(req) {
   }
 }
 
-const isMain = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const canonicalPath = p => { try { return fsSync.realpathSync(p); } catch { return path.resolve(p); } };
+const isMain = Boolean(process.argv[1]) && canonicalPath(process.argv[1]) === canonicalPath(fileURLToPath(import.meta.url));
 if (isMain) {
   let inFlight = 0;
   let stdinClosed = false;

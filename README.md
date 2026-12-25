@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 16/16" src="https://img.shields.io/badge/tests-16%2F16%20passing-10b981?style=flat" />
+  <img alt="Tests 20/20" src="https://img.shields.io/badge/tests-20%2F20%20passing-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -110,7 +110,7 @@ safety_guarantees:
   - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
   - At-most-once remote delivery & crash recovery (ws-client-state.json)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant isolation]
-tests: "npm test (16/16 passing)"
+tests: "npm test (20/20 passing)"
 ```
 
 ---
@@ -143,7 +143,7 @@ tests: "npm test (16/16 passing)"
 
 ## 手动部署与客户端配置
 
-如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**16/16** 测试约 1 秒跑完）。
+如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**20/20** 测试约 1–2 秒跑完）。
 
 ### 添加到 Gemini / ChatGPT / Claude 本地 MCP
 
@@ -196,7 +196,7 @@ tests: "npm test (16/16 passing)"
 <details>
 <summary><strong>后台常驻守护进程（macOS LaunchAgent）</strong></summary>
 
-参考 [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example)，可将 `mac-agent.mjs` 注册为用户级常驻服务来监听 `local-ipc.sock`。加载前请替换其中的 `YOUR_USERNAME` 和 `node` 路径：
+参考 [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example)，可将 `mac-agent.mjs` 注册为用户级常驻服务来监听 `local-ipc.sock`。加载前请替换其中的 `YOUR_USERNAME`，并按 `which node` 核对 `node` 路径（Apple Silicon 默认为 `/opt/homebrew/bin/node`，Intel Mac 通常为 `/usr/local/bin/node`）与仓库克隆路径（默认示例为 `~/MacCommander/mac-agent.mjs`）：
 
 ```bash
 cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist

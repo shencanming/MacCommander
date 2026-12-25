@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 16/16" src="https://img.shields.io/badge/tests-16%2F16%20passing-10b981?style=flat" />
+  <img alt="Tests 20/20" src="https://img.shields.io/badge/tests-20%2F20%20passing-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -110,7 +110,7 @@ safety_guarantees:
   - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
   - At-most-once remote delivery & crash recovery (ws-client-state.json)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant isolation]
-tests: "npm test (16/16 passing)"
+tests: "npm test (20/20 passing)"
 ```
 
 ---
@@ -143,7 +143,7 @@ tests: "npm test (16/16 passing)"
 
 ## Manual Setup & Client Configuration
 
-If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **16** tests pass in ~1 second).
+If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **20** tests pass in ~1–2 seconds).
 
 ### Add to Gemini / ChatGPT / Claude Local MCP
 
@@ -196,7 +196,7 @@ Example: `"args": ["/path/to/MacCommander/mac-local-mcp.mjs", "--profile", "web-
 <details>
 <summary><strong>Background Daemon (macOS LaunchAgent)</strong></summary>
 
-See [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example) to run `mac-agent.mjs` as a persistent per-user agent serving `local-ipc.sock`. Replace `YOUR_USERNAME` and the `node` binary path before loading with `launchctl`:
+See [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example) to run `mac-agent.mjs` as a persistent per-user agent serving `local-ipc.sock`. Replace `YOUR_USERNAME` and verify the `node` path with `which node` (Apple Silicon defaults to `/opt/homebrew/bin/node`, Intel Macs typically use `/usr/local/bin/node`) plus your clone path (example assumes `~/MacCommander/mac-agent.mjs`) before loading with `launchctl`:
 
 ```bash
 cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist

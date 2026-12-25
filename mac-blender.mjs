@@ -253,10 +253,10 @@ async function detectBlenderVersion(executable) {
   });
 }
 
-async function installAddon({dataDir, executable}) {
+async function installAddon({dataDir, executable, bridgeScript}) {
   const version = await detectBlenderVersion(executable);
   if (!version) throw Error('Unable to determine the installed Blender version.');
-  const source = path.join(dataDir, 'private-mcp-blender-bridge.py');
+  const source = bridgeScript || path.join(dataDir, 'private-mcp-blender-bridge.py');
   await fs.access(source);
   const addonDir = path.join(
     os.homedir(),
@@ -396,7 +396,7 @@ export function createMacBlenderService({
     const background = params?.background !== false;
     return launch({dataDir: root, executable: blender, bridgeScript: script, file, timeoutMs: params?.timeoutMs, background});
   };
-  const install = async () => installAddon({dataDir: root, executable: blender});
+  const install = async () => installAddon({dataDir: root, executable: blender, bridgeScript: script});
   const shutdown = async () => normalizeResult(await request(root, 'shutdown'));
 
   const actions = {
