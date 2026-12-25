@@ -51,18 +51,19 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ---
 
-## 为什么做 MacCommander？
+## 为什么做 MacCommander？（对比市面普通 MCP）
 
-最初受 [Desktop Commander](https://desktopcommander.app/) 启发，针对 macOS 日常高频使用场景重新打磨的核心工程保障：
+最初受 [Desktop Commander](https://desktopcommander.app/) 启发，针对网页/对话端 AI 操控 macOS 时的真实痛点从底层重做——不是又一个简陋的 shell/file 套壳：
 
-| 核心特性 | MacCommander 的保障机制 |
-| :--- | :--- |
-| **阻塞等待封顶（`<= 15s`）** | `mac_shell`（`autoBackgroundMs`）与 `mac_process`（`wait`）统一封顶 `<= 15000ms`，超时自动转入后台会话，彻底避免 AI 客户端硬超时断连。 |
-| **原子写入 + 乐观锁 + 自动备份** | 按路径串行加锁、临时文件写入后原子重命名、支持 `expectedSha256` 冲突检测，写前自动备份（超过 `100` 份或 `14` 天自动清理）。 |
-| **纵深路径与沙箱策略** | 支持读写白名单（`macAllowedRoots` / `macWriteRoots`）、禁写黑名单（`macDenyWriteRoots`）、危险命令拦截（`macCommandDenyPatterns`）及可选 macOS `sandbox-exec`。 |
-| **双保险本地 IPC 架构** | 优先走 `LaunchAgent` 托管的 Unix Socket（`local-ipc.sock`）；守护进程未启动时自动惰性回退到进程内执行，开箱即用。 |
-| **零 `npm install` 克隆即跑** | 纯 Node.js（`>= 22.0.0`），已内置 MIT 协议的 `ws@8.22.0`（位于 `vendor/ws/`），无需安装第三方包。 |
-| **脱敏可观测日志** | 按日分片日志（`local-mcp-trace-YYYY-MM-DD.log`，保留 7 天）配合闭集 `errorCode` 枚举——绝不记录文件内容、命令参数或密钥。 |
+| 常见痛点 | 市面普通本地 MCP | MacCommander（macOS 原生版） |
+| :--- | :--- | :--- |
+| **跑长命令直接卡超时** | 一直同步阻塞，直到对话客户端超时断连丢结果 | 阻塞等待统一封顶 `<= 15s`（`autoBackgroundMs` / `wait`），超时自动转入 `mac_process` 后台会话续跑 |
+| **改坏文件 / 并发写冲突** | 直接覆盖写入，没有校验和，也没有备份回滚 | 按路径串行写锁 + 临时文件原子重命名 + `expectedSha256` 乐观锁 + 写前自动备份（超过 `100` 份 / `14` 天自动清理） |
+| **权限太粗、容易误操作** | 无限制执行命令，或只有一层简单目录判断 | `macAllowedRoots` / `macWriteRoots` / `macDenyWriteRoots`（默认保护 `.ssh` / `.zshrc` / `LaunchAgents`）+ 危险命令拦截 + 可选 macOS `sandbox-exec` |
+| **宿主沙箱拦住桌面与浏览器** | 只能困在客户端子进程里，易被 TCC/沙箱限制 | 优先走 `LaunchAgent` 托管的 Unix Socket 守护进程（`local-ipc.sock`），未启动时自动惰性回退到进程内执行 |
+| **能力分散，要装五六个 MCP** | 往往只有终端 + 读写文件，文档/浏览器/GUI/3D 全得另装 | **一套 18 个工具全包**：终端、文件、PDF/DOCX/XLSX 文档、Chrome CDP、macOS 原生无障碍后台控制、Blender、代码符号、可选本地 LLM，并内置 `web-code` / `web-desktop` 预设 |
+| **安装折腾 / 依赖云端中转** | 需要 `npm install` / `npx` 拉包，或登录第三方云端中转 | **零 `npm install`**（纯 Node `>= 22`，内置 MIT `ws@8.22.0`）、**100% 纯本地**（`localOnly: true`），附带专为 AI 助手设计的 `npm run setup` 一键脚本 |
+| **排障日志泄露隐私** | 原始 stdout/stderr、文件内容、命令参数全往日志里 dump | 按日分片 `local-mcp-trace-YYYY-MM-DD.log`（保留 7 天）+ 闭集 `errorCode` 枚举，属性测试确保零密钥泄露 |
 
 ---
 
