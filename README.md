@@ -12,7 +12,7 @@
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-111827?style=flat&logo=apple&logoColor=white" />
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 14/14" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981?style=flat" />
+  <img alt="Tests 16/16" src="https://img.shields.io/badge/tests-16%2F16%20passing-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -28,6 +28,26 @@ Coding CLIs already ship with built-in shell and file tools. **MacCommander is b
 
 > [!IMPORTANT]
 > **Security notice**: MacCommander runs under your signed-in macOS user account as a high-privilege local assistant — it is **not** a hardened multi-tenant container. Always configure `macAllowedRoots`, `macWriteRoots`, and `macDenyWriteRoots` in `agent.json` before connecting any AI client.
+
+---
+
+## One-Click Install (Hand to Your AI)
+
+Just send this repo link to your AI assistant with one sentence:
+
+> Install `https://github.com/shencanming/MacCommander` on my Mac and give me the exact Local MCP command to paste into Gemini / ChatGPT / Claude.
+
+Or run this single line yourself:
+
+```bash
+git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
+```
+
+### For AI Assistants (Do Not Overcomplicate)
+
+1. Do **NOT** run `npm install` — MacCommander has zero external npm dependencies.
+2. Run the single command above (`npm run setup`). It checks macOS + Node `>= 22`, safely creates `agent.json` (`localOnly: true`) with the user's real home directory (never overwrites an existing config), runs all tests, and prints the exact ready-to-paste **Command** using the user's full `node` path.
+3. Return the printed single-line **Command** directly to the user so they can paste it into **Local MCP** (or pass `--json` for structured output).
 
 ---
 
@@ -92,35 +112,11 @@ flowchart LR
 
 ---
 
-## Quick Start (3 Minutes)
+## Manual Setup & Client Configuration
 
-### 1. Clone the repository
+If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **16** tests pass in ~1 second).
 
-```bash
-git clone https://github.com/shencanming/MacCommander.git
-cd MacCommander
-```
-
-### 2. Create your local config
-
-Copy `agent.example.json` to your data directory (`~/Library/Application Support/Private MCP` by default, or override with `PRIVATE_MCP_DATA_DIR`):
-
-```bash
-mkdir -p "$HOME/Library/Application Support/Private MCP"
-cp agent.example.json "$HOME/Library/Application Support/Private MCP/agent.json"
-```
-
-Edit `agent.json` and replace `YOUR_USERNAME` with your macOS username. Keep `localOnly: true` for purely local usage.
-
-### 3. Verify locally
-
-```bash
-npm test
-```
-
-All **14** unit and property tests run in ~1 second using Node's built-in test runner (`node --test`).
-
-### 4. Add to Gemini / ChatGPT / Claude Local MCP
+### Add to Gemini / ChatGPT / Claude Local MCP
 
 Open the client's custom app / MCP dialog and fill in the fields directly:
 

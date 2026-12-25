@@ -12,7 +12,7 @@
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-111827?style=flat&logo=apple&logoColor=white" />
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 14/14" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981?style=flat" />
+  <img alt="Tests 16/16" src="https://img.shields.io/badge/tests-16%2F16%20passing-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -28,6 +28,26 @@
 
 > [!IMPORTANT]
 > **安全提示**：MacCommander 以你当前登录的 macOS 用户权限运行，属于高权限本地助手，**不是**多租户强隔离容器。连接任何 AI 客户端前，请务必在 `agent.json` 中配置好 `macAllowedRoots`、`macWriteRoots` 与 `macDenyWriteRoots`。
+
+---
+
+## 一键部署（直接丢给你的 AI 助手）
+
+把仓库地址发给你的 AI 助手，附上这一句话就行：
+
+> 帮我在 Mac 上一键安装 `https://github.com/shencanming/MacCommander`，并把可以直接粘贴到 Gemini / ChatGPT / Claude「本地 MCP」里的启动命令给我。
+
+或者自己直接复制执行这一行：
+
+```bash
+git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
+```
+
+### 给 AI 助手的执行规范（别搞复杂）
+
+1. **不要**运行 `npm install`——本项目零外部 npm 依赖，克隆即可用。
+2. 直接执行上面的 `git clone ... && npm run setup`——它会自动校验 macOS 与 Node `>= 22`、生成带真实用户目录的 `agent.json`（默认 `localOnly: true`，绝不覆盖已有配置）、跑完自检测试，并输出带完整 `node` 路径的启动命令。
+3. 直接把输出的**单行「命令」**交回给用户，让用户粘贴进「本地 MCP」对话框即可（需要结构化输出可加 `--json`）。
 
 ---
 
@@ -92,35 +112,11 @@ flowchart LR
 
 ---
 
-## 3 分钟快速上手
+## 手动部署与客户端配置
 
-### 1. 克隆仓库
+如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**16/16** 测试约 1 秒跑完）。
 
-```bash
-git clone https://github.com/shencanming/MacCommander.git
-cd MacCommander
-```
-
-### 2. 复制并修改配置文件
-
-将 `agent.example.json` 复制到数据目录（默认为 `~/Library/Application Support/Private MCP`，可用 `PRIVATE_MCP_DATA_DIR` 覆盖）：
-
-```bash
-mkdir -p "$HOME/Library/Application Support/Private MCP"
-cp agent.example.json "$HOME/Library/Application Support/Private MCP/agent.json"
-```
-
-打开 `agent.json`，把其中的 `YOUR_USERNAME` 替换为你的 macOS 用户名。纯本地使用保持 `localOnly: true` 即可。
-
-### 3. 运行自检测试
-
-```bash
-npm test
-```
-
-基于 Node 内置测试运行器（`node --test`），**14/14** 测试约 1 秒内全部跑完。
-
-### 4. 添加到 Gemini / ChatGPT / Claude 本地 MCP
+### 添加到 Gemini / ChatGPT / Claude 本地 MCP
 
 打开客户端的「设置自定义的关联应用」对话框，按以下字段直接填写：
 
