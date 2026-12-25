@@ -68,15 +68,9 @@ Inspired by [Desktop Commander](https://desktopcommander.app/), engineered speci
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  Client["Gemini / ChatGPT / Claude"] --> Entry["mac-local-mcp.mjs"]
-  Entry -->|"IPC"| Sock["local-ipc.sock"]
-  Entry -.->|"Fallback"| Agent["mac-agent.mjs"]
-  Sock --> Agent
-  Agent --> Core["Core (7 tools)"]
-  Agent --> Ext["Extensions (11 tools)"]
-```
+<p align="center">
+  <img src="assets/architecture-en.svg" width="100%" alt="MacCommander Architecture" />
+</p>
 
 - **AI Client**: Gemini, ChatGPT, Claude Desktop, or any web/chat client with Local MCP (stdio) support.
 - **Entry (`mac-local-mcp.mjs`)**: Tool profile filtering, daily sanitized trace logs, and bounded IPC timeout coordination.

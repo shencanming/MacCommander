@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 276" width="960" height="276" fill="none" role="img" aria-label="MacCommander 架构总览">
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="960" y2="276" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E1528"/>
+      <stop offset="50%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#0D1426"/>
+    </linearGradient>
+    <radialGradient id="glowL" cx="180" cy="138" r="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="760" cy="138" r="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#15203A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34D399"/>
+    </marker>
+    <marker id="arrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#818CF8"/>
+    </marker>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "SF Pro Text", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      @keyframes flow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+      .flow-fast { stroke-dasharray: 6 18; animation: flow 1.6s linear infinite; }
+      .flow-slow { stroke-dasharray: 5 19; animation: flow 2.4s linear infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .flow-fast, .flow-slow { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- Outer rounded container -->
+  <rect x="0.5" y="0.5" width="959" height="275" rx="16" fill="url(#canvasBg)" stroke="#1E293B"/>
+  <rect x="1" y="1" width="958" height="274" rx="15.5" fill="url(#glowL)"/>
+  <rect x="1" y="1" width="958" height="274" rx="15.5" fill="url(#glowR)"/>
+
+  <!-- Subtle dot grid -->
+  <g fill="#334155" opacity="0.28">
+    <circle cx="48" cy="24" r="1"/><circle cx="120" cy="24" r="1"/><circle cx="192" cy="24" r="1"/><circle cx="264" cy="24" r="1"/><circle cx="336" cy="24" r="1"/><circle cx="408" cy="24" r="1"/><circle cx="480" cy="24" r="1"/><circle cx="552" cy="24" r="1"/><circle cx="624" cy="24" r="1"/><circle cx="696" cy="24" r="1"/><circle cx="768" cy="24" r="1"/><circle cx="840" cy="24" r="1"/><circle cx="912" cy="24" r="1"/>
+    <circle cx="48" cy="252" r="1"/><circle cx="120" cy="252" r="1"/><circle cx="192" cy="252" r="1"/><circle cx="264" cy="252" r="1"/><circle cx="336" cy="252" r="1"/><circle cx="408" cy="252" r="1"/><circle cx="480" cy="252" r="1"/><circle cx="552" cy="252" r="1"/><circle cx="624" cy="252" r="1"/><circle cx="696" cy="252" r="1"/><circle cx="768" cy="252" r="1"/><circle cx="840" cy="252" r="1"/><circle cx="912" cy="252" r="1"/>
+  </g>
+
+  <!-- CONNECTORS -->
+  <path d="M 180 138 L 216 138" stroke="#0EA5E9" stroke-opacity="0.4" stroke-width="2" marker-end="url(#arrCyan)"/>
+  <path d="M 180 138 L 216 138" stroke="#7DD3FC" stroke-width="2.2" stroke-linecap="round" class="flow-fast"/>
+  <rect x="183" y="114" width="34" height="16" rx="4" fill="#0E172A" stroke="#0EA5E9" stroke-opacity="0.45"/>
+  <text x="200" y="125" text-anchor="middle" fill="#7DD3FC" font-size="9.5" font-weight="600" class="mono">stdio</text>
+
+  <path d="M 376 112 C 402 112, 404 83, 428 83" stroke="#10B981" stroke-opacity="0.42" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <path d="M 376 112 C 402 112, 404 83, 428 83" stroke="#6EE7B7" stroke-width="2.2" stroke-linecap="round" class="flow-fast"/>
+  <rect x="387" y="75" width="32" height="16" rx="4" fill="#0A1F1D" stroke="#34D399" stroke-opacity="0.5"/>
+  <text x="403" y="86" text-anchor="middle" fill="#6EE7B7" font-size="9.5" font-weight="600" class="sans">优先</text>
+
+  <path d="M 376 164 C 402 164, 404 193, 428 193" stroke="#A78BFA" stroke-opacity="0.42" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrViolet)"/>
+  <path d="M 376 164 C 402 164, 404 193, 428 193" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" class="flow-slow"/>
+  <rect x="387" y="185" width="32" height="16" rx="4" fill="#18132B" stroke="#A78BFA" stroke-opacity="0.5"/>
+  <text x="403" y="196" text-anchor="middle" fill="#C4B5FD" font-size="9.5" font-weight="600" class="sans">回退</text>
+
+  <path d="M 576 83 C 594 83, 594 114, 604 114" stroke="#10B981" stroke-opacity="0.42" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <path d="M 576 83 C 594 83, 594 114, 604 114" stroke="#6EE7B7" stroke-width="2.2" stroke-linecap="round" class="flow-fast"/>
+  <path d="M 576 193 C 594 193, 594 162, 604 162" stroke="#A78BFA" stroke-opacity="0.42" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrViolet)"/>
+  <path d="M 576 193 C 594 193, 594 162, 604 162" stroke="#C4B5FD" stroke-width="2" stroke-linecap="round" class="flow-slow"/>
+
+  <path d="M 764 114 C 779 114, 779 83, 790 83" stroke="#0EA5E9" stroke-opacity="0.42" stroke-width="2" marker-end="url(#arrCyan)"/>
+  <path d="M 764 114 C 779 114, 779 83, 790 83" stroke="#7DD3FC" stroke-width="2.2" stroke-linecap="round" class="flow-fast"/>
+  <path d="M 764 162 C 779 162, 779 193, 790 193" stroke="#6366F1" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrIndigo)"/>
+  <path d="M 764 162 C 779 162, 779 193, 790 193" stroke="#A5B4FC" stroke-width="2.2" stroke-linecap="round" class="flow-slow"/>
+
+  <!-- COL 1: AI CLIENT -->
+  <g>
+    <rect x="24" y="64" width="156" height="148" rx="12" fill="url(#cardBg)" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.25"/>
+    <rect x="62" y="82" width="80" height="18" rx="9" fill="#0EA5E9" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.4"/>
+    <text x="102" y="94.5" text-anchor="middle" fill="#7DD3FC" font-size="9.5" font-weight="700" class="sans">AI 客户端</text>
+    <text x="102" y="128" text-anchor="middle" fill="#F8FAFC" font-size="13.5" font-weight="700" class="sans">Gemini / ChatGPT</text>
+    <text x="102" y="150" text-anchor="middle" fill="#E2E8F0" font-size="12.5" font-weight="500" class="sans">Claude Desktop</text>
+    <text x="102" y="176" text-anchor="middle" fill="#94A3B8" font-size="10.5" class="sans">本地 MCP（stdio）</text>
+    <text x="102" y="192" text-anchor="middle" fill="#64748B" font-size="10" class="sans">一行命令直接接入</text>
+  </g>
+
+  <!-- COL 2: ENTRYPOINT -->
+  <g>
+    <rect x="220" y="64" width="156" height="148" rx="12" fill="url(#cardBg)" stroke="#334155" stroke-width="1.25"/>
+    <rect x="262" y="82" width="72" height="18" rx="9" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.35"/>
+    <text x="298" y="94.5" text-anchor="middle" fill="#7DD3FC" font-size="9.5" font-weight="700" class="sans">入口层</text>
+    <text x="298" y="129" text-anchor="middle" fill="#F8FAFC" font-size="12" font-weight="700" class="mono">mac-local-mcp.mjs</text>
+    <text x="298" y="154" text-anchor="middle" fill="#CBD5E1" font-size="11" class="sans">工具预设过滤</text>
+    <text x="298" y="172" text-anchor="middle" fill="#94A3B8" font-size="10.5" class="sans">按日脱敏日志</text>
+    <text x="298" y="190" text-anchor="middle" fill="#64748B" font-size="10" class="sans">阻塞超时封顶 &lt;=15s</text>
+  </g>
+
+  <!-- COL 3 TOP: IPC SOCKET -->
+  <g>
+    <rect x="432" y="42" width="144" height="82" rx="12" fill="url(#cardBg)" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.25"/>
+    <text x="504" y="66" text-anchor="middle" fill="#6EE7B7" font-size="9.5" font-weight="700" class="sans">优先通道</text>
+    <text x="504" y="88" text-anchor="middle" fill="#F8FAFC" font-size="12" font-weight="700" class="mono">local-ipc.sock</text>
+    <text x="504" y="108" text-anchor="middle" fill="#94A3B8" font-size="10.5" class="sans">Unix Socket 守护进程</text>
+  </g>
+
+  <!-- COL 3 BOTTOM: FALLBACK -->
+  <g>
+    <rect x="432" y="152" width="144" height="82" rx="12" fill="url(#cardBg)" stroke="#A78BFA" stroke-opacity="0.5" stroke-width="1.25" stroke-dasharray="4 3"/>
+    <text x="504" y="176" text-anchor="middle" fill="#C4B5FD" font-size="9.5" font-weight="700" class="sans">自动降级</text>
+    <text x="504" y="198" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700" class="sans">进程内回退</text>
+    <text x="504" y="218" text-anchor="middle" fill="#94A3B8" font-size="10.5" class="sans">无需常驻守护进程</text>
+  </g>
+
+  <!-- COL 4: AGENT -->
+  <g>
+    <rect x="608" y="64" width="156" height="148" rx="12" fill="url(#cardBg)" stroke="#6366F1" stroke-opacity="0.55" stroke-width="1.25"/>
+    <rect x="650" y="82" width="72" height="18" rx="9" fill="#6366F1" fill-opacity="0.18" stroke="#818CF8" stroke-opacity="0.4"/>
+    <text x="686" y="94.5" text-anchor="middle" fill="#C7D2FE" font-size="9.5" font-weight="700" class="sans">执行层</text>
+    <text x="686" y="129" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700" class="mono">mac-agent.mjs</text>
+    <text x="686" y="154" text-anchor="middle" fill="#CBD5E1" font-size="11" class="sans">路径权限白/黑名单</text>
+    <text x="686" y="172" text-anchor="middle" fill="#94A3B8" font-size="10.5" class="sans">写锁 · 原子备份</text>
+    <text x="686" y="190" text-anchor="middle" fill="#64748B" font-size="10" class="mono">sandbox-exec</text>
+  </g>
+
+  <!-- COL 5 TOP: CORE TOOLS -->
+  <g>
+    <rect x="794" y="42" width="142" height="82" rx="12" fill="url(#cardBg)" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.25"/>
+    <text x="865" y="66" text-anchor="middle" fill="#7DD3FC" font-size="9.5" font-weight="700" class="sans">零额外依赖</text>
+    <text x="865" y="88" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700" class="sans">核心工具 (7)</text>
+    <text x="865" y="108" text-anchor="middle" fill="#94A3B8" font-size="10.5" class="sans">终端 · 进程 · 文件</text>
+  </g>
+
+  <!-- COL 5 BOTTOM: EXTENSIONS -->
+  <g>
+    <rect x="794" y="152" width="142" height="82" rx="12" fill="url(#cardBg)" stroke="#818CF8" stroke-opacity="0.5" stroke-width="1.25"/>
+    <text x="865" y="176" text-anchor="middle" fill="#C7D2FE" font-size="9.5" font-weight="700" class="sans">按需扩展</text>
+    <text x="865" y="198" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700" class="sans">可选扩展 (11)</text>
+    <text x="865" y="218" text-anchor="middle" fill="#94A3B8" font-size="10.5" class="sans">浏览器 · 桌面 · 3D</text>
+  </g>
+</svg>

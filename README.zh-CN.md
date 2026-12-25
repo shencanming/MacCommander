@@ -47,7 +47,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 1. **不要**运行 `npm install`——本项目零外部 npm 依赖，克隆即可用。
 2. 直接执行上面的 `git clone ... && npm run setup`——它会自动校验 macOS 与 Node `>= 22`、生成带真实用户目录的 `agent.json`（默认 `localOnly: true`，绝不覆盖已有配置）、跑完自检测试，并输出带完整 `node` 路径的启动命令。
-3. 直接把输出的**单行「命令」**交回给用户，让用户粘贴进「本地 MCP」对话框即可（需要结构化输出可加 `--json`）。
+3. 直接把输出的 **单行命令** 交回给用户，让用户粘贴进「本地 MCP」对话框即可（需要结构化输出可加 `--json`）。
 
 ---
 
@@ -68,15 +68,9 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ## 架构总览
 
-```mermaid
-flowchart LR
-  Client["Gemini / ChatGPT / Claude"] --> Entry["mac-local-mcp.mjs"]
-  Entry -->|"IPC 优先"| Sock["local-ipc.sock"]
-  Entry -.->|"自动回退"| Agent["mac-agent.mjs"]
-  Sock --> Agent
-  Agent --> Core["核心工具 (7)"]
-  Agent --> Ext["可选扩展 (11)"]
-```
+<p align="center">
+  <img src="assets/architecture-zh.svg" width="100%" alt="MacCommander 架构总览" />
+</p>
 
 - **AI 客户端**：Gemini、ChatGPT、Claude Desktop 等支持本地 MCP（stdio）的网页/对话端客户端。
 - **入口层（`mac-local-mcp.mjs`）**：工具集过滤、按日脱敏日志与有界 IPC 超时协调。
