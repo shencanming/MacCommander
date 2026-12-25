@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>Local-first, native macOS MCP server — built for speed, safety, and full desktop control.</strong>
+  <strong>Local-first native macOS MCP for Gemini, ChatGPT, and chat/web AI — just add one local startup command.</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <img src="assets/banner.png" width="100%" alt="MacCommander — Native macOS MCP Server Overview" />
 </p>
 
-**MacCommander** connects AI assistants (Claude Desktop, Cursor, Antigravity, Gemini CLI, and any stdio MCP client) to your Mac with bounded terminal execution, atomic file operations, defense-in-depth path policies, background process sessions, a fail-safe Unix socket daemon, and optional browser, document, Blender, local LLM, and native macOS Accessibility desktop automation.
+Coding CLIs already ship with built-in shell and file tools. **MacCommander is built specifically for web & chat AI clients (Gemini, ChatGPT, Claude Desktop) that support Local MCP** — add one local startup command (`node /path/to/MacCommander/mac-local-mcp.mjs`) and give your chat assistant bounded terminal execution, atomic file operations with backups, defense-in-depth path policies, background process sessions, document conversion, browser automation, Blender control, and native macOS Accessibility desktop automation.
 
 > [!IMPORTANT]
 > **Security notice**: MacCommander runs under your signed-in macOS user account as a high-privilege local assistant — it is **not** a hardened multi-tenant container. Always configure `macAllowedRoots`, `macWriteRoots`, and `macDenyWriteRoots` in `agent.json` before connecting any AI client.
@@ -50,7 +50,7 @@ Inspired by [Desktop Commander](https://desktopcommander.app/), engineered speci
 
 ```mermaid
 flowchart LR
-  Client["MCP Client"] --> Entry["mac-local-mcp.mjs"]
+  Client["Gemini / ChatGPT / Claude"] --> Entry["mac-local-mcp.mjs"]
   Entry -->|"IPC"| Sock["local-ipc.sock"]
   Entry -.->|"Fallback"| Agent["mac-agent.mjs"]
   Sock --> Agent
@@ -58,7 +58,7 @@ flowchart LR
   Agent --> Ext["Extensions (11 tools)"]
 ```
 
-- **MCP Client**: Claude Desktop, Cursor, Antigravity, Gemini CLI, or any stdio JSON-RPC client.
+- **AI Client**: Gemini, ChatGPT, Claude Desktop, or any web/chat client with Local MCP (stdio) support.
 - **Entry (`mac-local-mcp.mjs`)**: Tool profile filtering, daily sanitized trace logs, and bounded IPC timeout coordination.
 - **Agent (`mac-agent.mjs`)**: Path policy enforcement, per-path write locking, optional `sandbox-exec`, and tool dispatch.
 - **Local-first by default**: Ships with `localOnly: true` — no cloud relay or external server required.
@@ -120,9 +120,17 @@ npm test
 
 All **14** unit and property tests run in ~1 second using Node's built-in test runner (`node --test`).
 
-### 4. Register with your MCP client
+### 4. Add to Gemini / ChatGPT / Claude Local MCP
 
-Add to your client config (e.g. Claude Desktop `claude_desktop_config.json` or Cursor MCP settings):
+If your client asks for a **Command** and **Arguments** directly (as in Gemini / ChatGPT Local MCP settings), paste:
+
+| Preset | Command | Arguments |
+| :--- | :--- | :--- |
+| **Full (all 18 tools)** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs` |
+| **Web Coding (`web-code`)** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
+| **Web Desktop & Browser (`web-desktop`)** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+
+Or, for JSON-based clients (`claude_desktop_config.json`, etc.):
 
 ```json
 {
@@ -137,14 +145,14 @@ Add to your client config (e.g. Claude Desktop `claude_desktop_config.json` or C
 
 #### Tool Profiles & Filtering
 
-Keep client context lean by exposing only the tools you need via `--profile` or `--exclude`:
+Keep chat context lean by exposing only the tools you need via `--profile` or `--exclude`:
 
 | Profile | Included / Excluded Tools |
 | :--- | :--- |
 | `full` *(default)* | All 18 tools |
-| `antigravity` | Excludes `mac_shell`, `mac_process`, `mac_list_directory`, `mac_read_file`, `mac_write_file` |
 | `web-code` | `mac_status`, `mac_shell`, `mac_process`, `mac_list_directory`, `mac_read_file`, `mac_write_file`, `mac_files`, `mac_code`, `mac_llm` |
 | `web-desktop` | `mac_status`, `mac_shell`, `mac_files`, `mac_screenshot`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll`, `mac_desktop`, `mac_browser`, `mac_llm` |
+| `antigravity` | Excludes `mac_shell`, `mac_process`, `mac_list_directory`, `mac_read_file`, `mac_write_file` |
 | `blender` | `mac_status`, `mac_files`, `mac_blender`, `mac_screenshot` |
 
 Example: `"args": ["/path/to/MacCommander/mac-local-mcp.mjs", "--profile", "web-code"]`.
@@ -184,7 +192,7 @@ GUI tools (`mac_screenshot`, `mac_desktop`, `mac_click`, `mac_move`, `mac_key`, 
 <summary><strong>Optional Integrations (rtk / Remote Transport)</strong></summary>
 
 - **Command rewriting (`rtk`)**: Disabled by default. Set `PRIVATE_MCP_ENABLE_RTK=1` to opt in to automatic `rtk rewrite` in `mac_shell` (pass `raw: true` to bypass per call).
-- **Remote transport (`mac-ws-client*.mjs` / HTTP polling)**: Disabled by default (`localOnly: true` in `agent.json`). The WebSocket client (`mac-ws-client.mjs` / `mac-ws-client-state.mjs`) and HTTP polling loop remain available if you explicitly configure a remote HTTPS gateway.
+- **Remote transport (`mac-ws-client*.mjs` / HTTP polling)**: Disabled by default (`localOnly: true` in `agent.json`). **No hosted public relay server is provided** — MacCommander runs 100% locally. The optional WebSocket client (`mac-ws-client.mjs` / `mac-ws-client-state.mjs`) and HTTP polling loop are only for users who bring their own self-hosted HTTPS gateway.
 
 </details>
 

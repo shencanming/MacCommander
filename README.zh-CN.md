@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>专为 macOS 打造的本地优先 MCP 服务 — 更快、更稳、更安全地连接 AI 与你的 Mac。</strong>
+  <strong>专为 Gemini、ChatGPT 等网页/对话端 AI 打造的 macOS 本地 MCP — 直接填一行本地启动命令，安全操控你的 Mac。</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <img src="assets/banner.png" width="100%" alt="MacCommander — macOS 原生本地 MCP 服务总览" />
 </p>
 
-**MacCommander** 让 Claude Desktop、Cursor、Antigravity、Gemini CLI 等任意 stdio MCP 客户端安全接入你的 Mac：提供受控终端与后台进程、带备份与校验的原子文件写入、纵深路径与沙箱策略、Unix Socket 常驻守护进程（含自动进程内回退），以及可选的浏览器、文档处理、Blender、本地 LLM 与 macOS 原生无障碍桌面自动化能力。
+命令行编程工具（CLI）本身已经自带一堆终端和文件工具。**MacCommander 专门为支持 Local MCP 的网页/对话端 AI（Gemini、ChatGPT、Claude Desktop 等）打造**——只需直接填一行本地启动命令（`node /path/to/MacCommander/mac-local-mcp.mjs`），就能让对话助手获得受控终端与后台进程、带备份与校验的原子文件写入、纵深路径与沙箱策略、文档处理、浏览器自动化、Blender 控制与 macOS 原生无障碍桌面自动化能力。
 
 > [!IMPORTANT]
 > **安全提示**：MacCommander 以你当前登录的 macOS 用户权限运行，属于高权限本地助手，**不是**多租户强隔离容器。连接任何 AI 客户端前，请务必在 `agent.json` 中配置好 `macAllowedRoots`、`macWriteRoots` 与 `macDenyWriteRoots`。
@@ -50,7 +50,7 @@
 
 ```mermaid
 flowchart LR
-  Client["MCP 客户端"] --> Entry["mac-local-mcp.mjs"]
+  Client["Gemini / ChatGPT / Claude"] --> Entry["mac-local-mcp.mjs"]
   Entry -->|"IPC 优先"| Sock["local-ipc.sock"]
   Entry -.->|"自动回退"| Agent["mac-agent.mjs"]
   Sock --> Agent
@@ -58,7 +58,7 @@ flowchart LR
   Agent --> Ext["可选扩展 (11)"]
 ```
 
-- **MCP 客户端**：Claude Desktop、Cursor、Antigravity、Gemini CLI 等任意 stdio JSON-RPC 客户端。
+- **AI 客户端**：Gemini、ChatGPT、Claude Desktop 等支持本地 MCP（stdio）的网页/对话端客户端。
 - **入口层（`mac-local-mcp.mjs`）**：工具集过滤、按日脱敏日志与有界 IPC 超时协调。
 - **执行层（`mac-agent.mjs`）**：路径权限校验、按路径写锁、可选 `sandbox-exec` 与工具调度。
 - **默认纯本地**：`localOnly: true`，不需要云端中转或外部服务器。
@@ -120,9 +120,17 @@ npm test
 
 基于 Node 内置测试运行器（`node --test`），**14/14** 测试约 1 秒内全部跑完。
 
-### 4. 接入你的 MCP 客户端
+### 4. 添加到 Gemini / ChatGPT / Claude 本地 MCP
 
-在 Claude Desktop（`claude_desktop_config.json`）、Cursor 或其他 MCP 客户端配置中添加：
+在客户端的**本地 MCP**设置中直接填入启动命令和参数即可（和添加其他本地 MCP 一样）：
+
+| 预设场景 | Command（命令） | Arguments（参数） |
+| :--- | :--- | :--- |
+| **完整版（全部 18 个工具）** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs` |
+| **网页写代码（`web-code`）** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
+| **网页控桌面与浏览器（`web-desktop`）** | `node` | `/path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+
+如果是使用 JSON 配置文件的客户端（如 Claude Desktop 的 `claude_desktop_config.json`）：
 
 ```json
 {
@@ -137,14 +145,14 @@ npm test
 
 #### 按场景精简工具（`--profile` / `--exclude`）
 
-可以通过参数只暴露当前客户端需要的工具，节省上下文：
+可以通过参数只暴露当前对话需要的工具，节省上下文：
 
 | Profile | 包含 / 排除范围 |
 | :--- | :--- |
 | `full` *(默认)* | 全部 18 个工具 |
-| `antigravity` | 排除 `mac_shell`、`mac_process`、`mac_list_directory`、`mac_read_file`、`mac_write_file` |
 | `web-code` | `mac_status`、`mac_shell`、`mac_process`、`mac_list_directory`、`mac_read_file`、`mac_write_file`、`mac_files`、`mac_code`、`mac_llm` |
 | `web-desktop` | `mac_status`、`mac_shell`、`mac_files`、`mac_screenshot`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll`、`mac_desktop`、`mac_browser`、`mac_llm` |
+| `antigravity` | 排除 `mac_shell`、`mac_process`、`mac_list_directory`、`mac_read_file`、`mac_write_file` |
 | `blender` | `mac_status`、`mac_files`、`mac_blender`、`mac_screenshot` |
 
 示例：`"args": ["/path/to/MacCommander/mac-local-mcp.mjs", "--profile", "web-code"]`。
@@ -184,7 +192,7 @@ GUI 工具（`mac_screenshot`、`mac_desktop`、`mac_click`、`mac_move`、`mac_
 <summary><strong>其他可选集成（rtk / 远程传输）</strong></summary>
 
 - **命令精简改写（`rtk`）**：默认关闭。设置环境变量 `PRIVATE_MCP_ENABLE_RTK=1` 后才会在 `mac_shell` 中启用 `rtk rewrite`（单次调用传 `raw: true` 可跳过）。
-- **远程传输（`mac-ws-client*.mjs` / HTTP 轮询）**：默认关闭（`agent.json` 中 `localOnly: true`）。如需接入自建 HTTPS 网关，仍保留了可选的 WebSocket 客户端与 HTTP 轮询分支。
+- **远程传输（`mac-ws-client*.mjs` / HTTP 轮询）**：默认关闭（`agent.json` 中 `localOnly: true`）。**本开源项目不提供公共中转服务器**，默认 100% 纯本地运行；可选的 WebSocket 客户端与 HTTP 轮询分支仅用于接入你自己自建的 HTTPS 网关。
 
 </details>
 
