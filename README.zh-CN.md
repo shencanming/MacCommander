@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" width="128" alt="MacCommander Logo" />
+  <img src="assets/logo.svg" width="128" height="128" alt="MacCommander Logo" />
 </p>
 
 <h1 align="center">MacCommander</h1>
@@ -9,11 +9,11 @@
 </p>
 
 <p align="center">
-  <img alt="平台: macOS" src="https://img.shields.io/badge/platform-macOS-111827?logo=apple&logoColor=white" />
-  <img alt="Node >= 22" src="https://img.shields.io/badge/node-%3E%3D22.0.0-0ea5e9?logo=node.js&logoColor=white" />
-  <img alt="零 npm install 依赖" src="https://img.shields.io/badge/dependencies-zero%20npm%20install-6366f1" />
-  <img alt="测试 14/14 通过" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981" />
-  <img alt="协议 MIT" src="https://img.shields.io/badge/license-MIT-64748b" />
+  <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-111827?style=flat&logo=apple&logoColor=white" />
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
+  <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
+  <img alt="Tests 14/14" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981?style=flat" />
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
 <p align="center">
@@ -49,24 +49,18 @@
 ## 架构总览
 
 ```mermaid
-flowchart TB
-  Client["MCP 客户端 (Claude Desktop / Cursor / Antigravity / Gemini)"]
-  Entry["mac-local-mcp.mjs (stdio JSON-RPC / 工具过滤 / 按日日志)"]
-  Sock["Unix Socket: local-ipc.sock"]
-  Fallback["自动进程内回退"]
-  Agent["mac-agent.mjs (路径策略 / 写锁 / 沙箱)"]
-  Core["核心工具 (终端 / 进程 / 文件 / 文档)"]
-  Ext["可选扩展 (浏览器 / Blender / 代码 / LLM / 桌面 AX)"]
-
-  Client -->|"stdio (JSON-RPC)"| Entry
-  Entry -->|"优先 IPC"| Sock
-  Entry -.->|"Socket 不可用时"| Fallback
+flowchart LR
+  Client["MCP 客户端"] --> Entry["mac-local-mcp.mjs"]
+  Entry -->|"IPC 优先"| Sock["local-ipc.sock"]
+  Entry -.->|"自动回退"| Agent["mac-agent.mjs"]
   Sock --> Agent
-  Fallback --> Agent
-  Agent --> Core
-  Agent --> Ext
+  Agent --> Core["核心工具 (7)"]
+  Agent --> Ext["可选扩展 (11)"]
 ```
 
+- **MCP 客户端**：Claude Desktop、Cursor、Antigravity、Gemini CLI 等任意 stdio JSON-RPC 客户端。
+- **入口层（`mac-local-mcp.mjs`）**：工具集过滤、按日脱敏日志与有界 IPC 超时协调。
+- **执行层（`mac-agent.mjs`）**：路径权限校验、按路径写锁、可选 `sandbox-exec` 与工具调度。
 - **默认纯本地**：`localOnly: true`，不需要云端中转或外部服务器。
 - **仅限 macOS**：深度依赖 `/bin/zsh`、Unix 进程组、Unix Socket、`LaunchAgent`、`sandbox-exec`、JXA（`osascript`）和无障碍接口（`vendor/ax-action.swift`），不支持 Windows。
 
@@ -162,7 +156,7 @@ npm test
 <details>
 <summary><strong>后台常驻守护进程（macOS LaunchAgent）</strong></summary>
 
-参考 `examples/local.private-mcp.agent.plist.example`，可将 `mac-agent.mjs` 注册为用户级常驻服务来监听 `local-ipc.sock`。加载前请替换其中的 `YOUR_USERNAME` 和 `node` 路径：
+参考 [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example)，可将 `mac-agent.mjs` 注册为用户级常驻服务来监听 `local-ipc.sock`。加载前请替换其中的 `YOUR_USERNAME` 和 `node` 路径：
 
 ```bash
 cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist
@@ -206,4 +200,4 @@ GUI 工具（`mac_screenshot`、`mac_desktop`、`mac_click`、`mac_move`、`mac_
 
 MIT — 详见 [LICENSE](LICENSE)。
 
-`vendor/ws/` 内置了 MIT 协议的 [`ws`](https://github.com/websockets/ws) `8.22.0`（详见 `vendor/ws/LICENSE`）。
+`vendor/ws/` 内置了 MIT 协议的 [`ws`](https://github.com/websockets/ws) `8.22.0`（详见 [vendor/ws/LICENSE](vendor/ws/LICENSE)）。

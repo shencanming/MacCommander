@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" width="128" alt="MacCommander Logo" />
+  <img src="assets/logo.svg" width="128" height="128" alt="MacCommander Logo" />
 </p>
 
 <h1 align="center">MacCommander</h1>
@@ -9,11 +9,11 @@
 </p>
 
 <p align="center">
-  <img alt="Platform: macOS" src="https://img.shields.io/badge/platform-macOS-111827?logo=apple&logoColor=white" />
-  <img alt="Node >= 22" src="https://img.shields.io/badge/node-%3E%3D22.0.0-0ea5e9?logo=node.js&logoColor=white" />
-  <img alt="Zero npm install" src="https://img.shields.io/badge/dependencies-zero%20npm%20install-6366f1" />
-  <img alt="Tests 14/14 passing" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981" />
-  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-64748b" />
+  <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-111827?style=flat&logo=apple&logoColor=white" />
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
+  <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
+  <img alt="Tests 14/14" src="https://img.shields.io/badge/tests-14%2F14%20passing-10b981?style=flat" />
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
 <p align="center">
@@ -49,24 +49,18 @@ Inspired by [Desktop Commander](https://desktopcommander.app/), engineered speci
 ## Architecture
 
 ```mermaid
-flowchart TB
-  Client["MCP Client (Claude Desktop / Cursor / Antigravity / Gemini)"]
-  Entry["mac-local-mcp.mjs (stdio JSON-RPC, Tool Filter, Daily Trace)"]
-  Sock["Unix Socket: local-ipc.sock"]
-  Fallback["Automatic In-Process Fallback"]
-  Agent["mac-agent.mjs (Path Policy, Write Locks, Sandbox)"]
-  Core["Core Tools (Shell / Process / Files / Documents)"]
-  Ext["Optional Extensions (Browser / Blender / Code / LLM / Desktop AX)"]
-
-  Client -->|"stdio (JSON-RPC)"| Entry
-  Entry -->|"Preferred IPC"| Sock
-  Entry -.->|"If socket unavailable"| Fallback
+flowchart LR
+  Client["MCP Client"] --> Entry["mac-local-mcp.mjs"]
+  Entry -->|"IPC"| Sock["local-ipc.sock"]
+  Entry -.->|"Fallback"| Agent["mac-agent.mjs"]
   Sock --> Agent
-  Fallback --> Agent
-  Agent --> Core
-  Agent --> Ext
+  Agent --> Core["Core (7 tools)"]
+  Agent --> Ext["Extensions (11 tools)"]
 ```
 
+- **MCP Client**: Claude Desktop, Cursor, Antigravity, Gemini CLI, or any stdio JSON-RPC client.
+- **Entry (`mac-local-mcp.mjs`)**: Tool profile filtering, daily sanitized trace logs, and bounded IPC timeout coordination.
+- **Agent (`mac-agent.mjs`)**: Path policy enforcement, per-path write locking, optional `sandbox-exec`, and tool dispatch.
 - **Local-first by default**: Ships with `localOnly: true` — no cloud relay or external server required.
 - **macOS-native**: Uses `/bin/zsh`, Unix process groups, Unix domain sockets, `LaunchAgent`, `sandbox-exec`, JXA (`osascript`), and Accessibility (`vendor/ax-action.swift`). Windows is not supported.
 
@@ -162,7 +156,7 @@ Example: `"args": ["/path/to/MacCommander/mac-local-mcp.mjs", "--profile", "web-
 <details>
 <summary><strong>Background Daemon (macOS LaunchAgent)</strong></summary>
 
-See `examples/local.private-mcp.agent.plist.example` to run `mac-agent.mjs` as a persistent per-user agent serving `local-ipc.sock`. Replace `YOUR_USERNAME` and the `node` binary path before loading with `launchctl`:
+See [examples/local.private-mcp.agent.plist.example](examples/local.private-mcp.agent.plist.example) to run `mac-agent.mjs` as a persistent per-user agent serving `local-ipc.sock`. Replace `YOUR_USERNAME` and the `node` binary path before loading with `launchctl`:
 
 ```bash
 cp examples/local.private-mcp.agent.plist.example ~/Library/LaunchAgents/local.private-mcp.agent.plist
@@ -206,4 +200,4 @@ GUI tools (`mac_screenshot`, `mac_desktop`, `mac_click`, `mac_move`, `mac_key`, 
 
 MIT — see [LICENSE](LICENSE).
 
-`vendor/ws/` bundles [`ws`](https://github.com/websockets/ws) `8.22.0` under the MIT License (see `vendor/ws/LICENSE`).
+`vendor/ws/` bundles [`ws`](https://github.com/websockets/ws) `8.22.0` under the MIT License (see [vendor/ws/LICENSE](vendor/ws/LICENSE)).

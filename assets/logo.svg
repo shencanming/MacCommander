@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none" role="img" aria-label="MacCommander Logo">
+  <defs>
+    <!-- Deep obsidian-slate squircle base -->
+    <linearGradient id="bgGrad" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#17233F"/>
+      <stop offset="48%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#060A13"/>
+    </linearGradient>
+
+    <!-- Soft internal ambient glow (clipped inside squircle) -->
+    <radialGradient id="ambientCyan" cx="195" cy="180" r="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientIndigo" cx="340" cy="340" r="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle Apple-style top specular sheen -->
+    <linearGradient id="topSheen" x1="256" y1="32" x2="256" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Metallic edge bevel so the icon pops cleanly on both Dark & Light GitHub -->
+    <linearGradient id="rimGrad" x1="40" y1="32" x2="472" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.72"/>
+      <stop offset="32%" stop-color="#94A3B8" stop-opacity="0.42"/>
+      <stop offset="68%" stop-color="#6366F1" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.28"/>
+    </linearGradient>
+
+    <!-- Luminous cyan-to-indigo gradient for the Command (⌘) symbol -->
+    <linearGradient id="cmdGrad" x1="112" y1="112" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+
+    <!-- Subtle crisp inner glow clipped strictly inside the squircle -->
+    <filter id="cmdGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="promptGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <clipPath id="squircleClip">
+      <rect x="24" y="24" width="464" height="464" rx="108" ry="108"/>
+    </clipPath>
+  </defs>
+
+  <!-- 100% transparent outer canvas: ONLY the rounded-square icon is drawn -->
+  <g clip-path="url(#squircleClip)">
+    <rect x="24" y="24" width="464" height="464" rx="108" ry="108" fill="url(#bgGrad)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#ambientCyan)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#ambientIndigo)"/>
+
+    <!-- Faint glass sheen curve across upper third -->
+    <ellipse cx="256" cy="40" rx="340" ry="175" fill="url(#topSheen)"/>
+
+    <!-- Outer soft glow layer of Command symbol -->
+    <path
+      d="M 154 196 A 42 42 0 1 1 196 154 L 196 358 A 42 42 0 1 1 154 316 L 358 316 A 42 42 0 1 1 316 358 L 316 154 A 42 42 0 1 1 358 196 Z"
+      stroke="url(#cmdGrad)"
+      stroke-width="24"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      opacity="0.22"
+      filter="url(#cmdGlow)"
+    />
+
+    <!-- Sharp seamless primary Command (⌘) emblem (zero junction hotspots) -->
+    <path
+      d="M 154 196 A 42 42 0 1 1 196 154 L 196 358 A 42 42 0 1 1 154 316 L 358 316 A 42 42 0 1 1 316 358 L 316 154 A 42 42 0 1 1 358 196 Z"
+      stroke="url(#cmdGrad)"
+      stroke-width="22"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Optically centered terminal prompt chevron (>) and cursor bar (_) -->
+    <g filter="url(#promptGlow)">
+      <path
+        d="M 230 241 L 249 256 L 230 271"
+        stroke="#F1F5F9"
+        stroke-width="9.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M 262 271 L 281 271"
+        stroke="#E0F2FE"
+        stroke-width="9.5"
+        stroke-linecap="round"
+      />
+    </g>
+
+    <!-- Crisp subtle inner specular bevel -->
+    <rect x="26" y="26" width="460" height="460" rx="106" ry="106" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+  </g>
+
+  <!-- Crisp metallic outer rim stroke (zero outer shadow bleeding) -->
+  <rect x="25.5" y="25.5" width="461" height="461" rx="106.5" ry="106.5" stroke="url(#rimGrad)" stroke-width="3"/>
+</svg>
