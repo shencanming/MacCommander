@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>专为 Gemini、ChatGPT 等网页/对话端 AI 打造的 macOS 本地 MCP — 直接填一行本地启动命令，安全操控你的 Mac。</strong>
+  <strong>把 Gemini、ChatGPT、Claude 等网页/对话端 AI，直接变成像 Codex 一样的 Mac 本地全能 Agent —— 突破“只能看单个文件夹”的限制，一行命令让对话框接管整台电脑。</strong>
 </p>
 
 <p align="center">
@@ -22,10 +22,12 @@
 </p>
 
 <p align="center">
-  <img src="assets/banner.svg" width="100%" alt="MacCommander — 在 Gemini、ChatGPT 和 Claude 中操控你的 Mac" />
+  <img src="assets/banner.svg" width="100%" alt="MacCommander — 把 Gemini、ChatGPT、Claude 网页端变成你的 Mac 本地全能 Agent" />
 </p>
 
-GitHub 上大多数 MCP 要么只解决单一场景、要么依赖繁重、要么每一步都弹确认窗打断你。**MacCommander 专为 Gemini、ChatGPT、Claude 打造全栈一站式 macOS MCP** —— 默认采用 **纯本地 MCP**（零确认窗直连、一行命令接入、零 `npm install`），同时**内置自建远程 MCP 客户端协议**，需要远程连接时，直接让你自己的 AI 在你的私人 VPS 上一键部署网关即可。
+市面上的网页端与对话端 AI（Gemini、ChatGPT、Claude）越来越强，却始终被关在对话框里——要么完全碰不到本机，要么最多只允许挂载单个文件夹；而 GitHub 上大多数 MCP 要么功能残缺、要么依赖繁重、要么每一步都弹确认窗打断你。
+
+**MacCommander 不只是一个 MCP，而是把网页端/对话端直接升级成你的本地 Agent**（就像把 Codex / Claude Code 的本机执行力装进网页对话框）：只要填一行启动命令，AI 就能把“手”直接伸进整台 Mac——按你的路径策略管理全盘文件、执行持久化终端命令、操控 Chrome 浏览器与原生桌面应用。全程 **零确认窗、零 npm install**，默认纯本地直连；同时内置 **自建远程 MCP 协议**，需要异地操控时，直接让你的 AI 在你自己的 VPS 上一键部署私人网关即可。
 
 > [!IMPORTANT]
 > **安全提示**：MacCommander 以你当前登录的 macOS 用户权限运行，属于高权限本地助手，**不是**多租户强隔离容器。连接任何 AI 客户端前，请务必在 `agent.json` 中配置好 `macAllowedRoots`、`macWriteRoots` 与 `macDenyWriteRoots`。
@@ -93,7 +95,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 name: MacCommander
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
-  - Gemini / ChatGPT / Claude web & desktop clients needing full macOS control
+  - Turning Gemini / ChatGPT / Claude web & chat clients into a full-machine macOS Local Agent (Codex / Claude Code-like control beyond single-folder limits)
   - Zero-popup direct execution under user-configured agent.json policies
   - Users who want local-only default OR a private AI-deployed remote VPS gateway
 install_local: "git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup -- --json"

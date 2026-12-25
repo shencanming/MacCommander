@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>Local-first native macOS MCP for Gemini, ChatGPT, and chat/web AI — just add one local startup command.</strong>
+  <strong>Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent like Codex — break out of single-folder sandboxes and control your entire Mac with one command.</strong>
 </p>
 
 <p align="center">
@@ -22,10 +22,12 @@
 </p>
 
 <p align="center">
-  <img src="assets/banner.svg" width="100%" alt="MacCommander — Use your Mac from Gemini, ChatGPT, and Claude" />
+  <img src="assets/banner.svg" width="100%" alt="MacCommander — Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent" />
 </p>
 
-Most GitHub MCP servers solve only one slice of the job, download heavy dependencies, and interrupt every action with confirmation prompts. **MacCommander is built to be the all-in-one macOS MCP for Gemini, ChatGPT, and Claude** — **Local MCP** by default (zero-popup, single-line startup command, zero `npm install`) **plus** a built-in **Self-Hosted Remote MCP** transport so your AI can deploy your own private VPS gateway whenever you want remote access.
+Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet remain trapped inside a chat box — either completely cut off from your machine or restricted to a single folder. Meanwhile, most GitHub MCP servers only cover a narrow slice, pull heavy dependencies, or interrupt every action with confirmation popups.
+
+**MacCommander isn't just another MCP — it turns your web/chat AI into a true full-machine macOS Local Agent** (bringing Codex / Claude Code–level local control straight into your chat window): paste one startup command and your AI can reach across your entire Mac — managing all files under your policy, running persistent terminal sessions, driving Chrome, and automating native desktop apps. **Zero confirmation popups** and **zero npm install**, local-first by default, with a built-in **Self-Hosted Remote MCP** transport so your AI can deploy your own private VPS gateway whenever you want remote access.
 
 > [!IMPORTANT]
 > **Security notice**: MacCommander runs under your signed-in macOS user account as a high-privilege local assistant — it is **not** a hardened multi-tenant container. Always configure `macAllowedRoots`, `macWriteRoots`, and `macDenyWriteRoots` in `agent.json` before connecting any AI client.
@@ -93,7 +95,7 @@ Full protocol specification (`agent.json` validation, `/agent/ws` JSON frames, h
 name: MacCommander
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
-  - Gemini / ChatGPT / Claude web & desktop clients needing full macOS control
+  - Turning Gemini / ChatGPT / Claude web & chat clients into a full-machine macOS Local Agent (Codex / Claude Code-like control beyond single-folder limits)
   - Zero-popup direct execution under user-configured agent.json policies
   - Users who want local-only default OR a private AI-deployed remote VPS gateway
 install_local: "git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup -- --json"
