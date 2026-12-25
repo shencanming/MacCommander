@@ -164,13 +164,18 @@ tests: "npm test (20/20 passing)"
 - **选择设置方法**：`本地 MCP`
 - **服务器名称**：`MacCommander`
 - **说明**：`macOS 本地控制 MCP 服务`
-- **命令**（任选一个预设，整行直接复制粘贴）：
+- **命令**（任选一个预设，复制整行直接粘贴）：
 
-| 预设 | 命令（整行直接复制粘贴） |
-| :--- | :--- |
-| **完整版（18 工具）** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
-| **写代码（`web-code`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
-| **控桌面（`web-desktop`）** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+```bash
+# 完整版（全部 18 个工具）
+node /path/to/MacCommander/mac-local-mcp.mjs
+
+# 写代码（web-code）
+node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code
+
+# 控桌面与浏览器（web-desktop）
+node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop
+```
 
 > **小提示**：如果客户端提示找不到 `node`，把开头的 `node` 换成终端 `which node` 输出的完整路径（例如 `/opt/homebrew/bin/node`）。
 

@@ -166,11 +166,16 @@ Open the client's custom app / MCP dialog and fill in the fields directly:
 - **Description**: `Local macOS MCP server`
 - **Command** *(pick one preset and paste as a single line)*:
 
-| Preset | Command (paste directly) |
-| :--- | :--- |
-| **Full (18 tools)** | `node /path/to/MacCommander/mac-local-mcp.mjs` |
-| **Code (`web-code`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code` |
-| **Desktop (`web-desktop`)** | `node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop` |
+```bash
+# Full (all 18 tools)
+node /path/to/MacCommander/mac-local-mcp.mjs
+
+# Coding (web-code)
+node /path/to/MacCommander/mac-local-mcp.mjs --profile web-code
+
+# Desktop & Browser (web-desktop)
+node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop
+```
 
 > **Tip**: If the client cannot find `node` in `PATH`, replace `node` with the full path returned by `which node` (for example `/opt/homebrew/bin/node`).
 

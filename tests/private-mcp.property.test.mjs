@@ -219,29 +219,47 @@ test('P3-A/B/C: multi-process concurrent daily trace sharding, ordering, 100% ex
       });
       let stdout = '';
       let stderr = '';
-      child.stdout.on('data', d => { stdout += d.toString(); });
+      let signaled = false;
+      const isSignalCase = idx % 3 !== 0;
+      const signalName = idx % 3 === 1 ? 'SIGTERM' : 'SIGHUP';
+      const fallbackTimer = isSignalCase
+        ? setTimeout(() => {
+            if (!signaled) {
+              signaled = true;
+              child.kill(signalName);
+            }
+          }, 10000)
+        : null;
+      child.stdout.on('data', d => {
+        stdout += d.toString();
+        if (isSignalCase && !signaled && stdout.includes('"id":2')) {
+          signaled = true;
+          if (fallbackTimer) clearTimeout(fallbackTimer);
+          child.kill(signalName);
+        }
+      });
       child.stderr.on('data', d => { stderr += d.toString(); });
-      child.on('error', reject);
-      child.on('close', code => resolve({ idx, pid: child.pid, code, stdout, stderr }));
+      child.on('error', err => {
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        reject(err);
+      });
+      child.on('close', (code, signal) => {
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        resolve({ idx, pid: child.pid, code, signal, stdout, stderr });
+      });
 
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } }) + '\n');
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
       child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) + '\n');
-      if (idx % 3 === 0) {
+      if (!isSignalCase) {
         // Normal EOF close
         child.stdin.end();
-      } else if (idx % 3 === 1) {
-        // Wait briefly for tools/list response, then SIGTERM
-        setTimeout(() => child.kill('SIGTERM'), 120);
-      } else {
-        // Wait briefly for tools/list response, then SIGHUP
-        setTimeout(() => child.kill('SIGHUP'), 120);
       }
     });
 
     const results = await Promise.all(Array.from({ length: N }, (_, i) => runClient(i)));
     for (const r of results) {
-      assert.equal(r.code, 0, `child ${r.idx} exited ${r.code}: ${r.stderr}`);
+      assert.equal(r.code, 0, `child ${r.idx} exited code=${r.code} signal=${r.signal}: ${r.stderr}`);
     }
 
     assert.ok(fs.existsSync(expectedShard), `daily shard missing: ${expectedShard}`);
