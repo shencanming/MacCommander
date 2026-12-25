@@ -24,7 +24,7 @@
   <img src="assets/banner.svg" width="100%" alt="MacCommander — Use your Mac from Gemini, ChatGPT, and Claude" />
 </p>
 
-Coding CLIs already ship with built-in shell and file tools. **MacCommander is built specifically for web & chat AI clients (Gemini, ChatGPT, Claude Desktop) that support Local MCP** — add one local startup command (`node /path/to/MacCommander/mac-local-mcp.mjs`) and give your chat assistant bounded terminal execution, atomic file operations with backups, defense-in-depth path policies, background process sessions, document conversion, browser automation, Blender control, and native macOS Accessibility desktop automation.
+Coding CLIs already ship with built-in shell and file tools. **MacCommander is built specifically for web & chat AI clients (Gemini, ChatGPT, Claude Desktop) that support Local MCP** — add one local startup command (`node /path/to/MacCommander/mac-local-mcp.mjs`) for **zero-popup, full-stack macOS execution** (no per-step web confirmation spam, no copying commands into Terminal) within your configured `agent.json` policy (`restricted` or `full` mode).
 
 > [!IMPORTANT]
 > **Security notice**: MacCommander runs under your signed-in macOS user account as a high-privilege local assistant — it is **not** a hardened multi-tenant container. Always configure `macAllowedRoots`, `macWriteRoots`, and `macDenyWriteRoots` in `agent.json` before connecting any AI client.
@@ -57,6 +57,7 @@ Inspired by [Desktop Commander](https://desktopcommander.app/), rebuilt natively
 
 | Pain Point | Typical Local MCP | MacCommander (Native macOS) |
 | :--- | :--- | :--- |
+| **Constant confirmation popups & Terminal copy-paste** | Ordinary web/local MCPs nag for confirmation on every step or force you to copy commands into Terminal by hand | **Direct end-to-end execution**: exposes `destructiveHint: false` annotations and runs directly under your signed-in macOS user permissions within your pre-configured `agent.json` policy (`restricted` or `full` mode) — zero per-step confirmation spam, zero manual Terminal bouncing |
 | **Long commands kill chat** | Blocks until the AI client hits a hard timeout and drops the call | Clamps blocking waits to `<= 15s` (`autoBackgroundMs` / `wait`) and automatically hands off long tasks to persistent `mac_process` sessions |
 | **Silent overwrites & lost files** | Raw in-place `writeFile` with no conflict detection or rollback | Per-path write locks, temp-file atomic rename, `expectedSha256` optimistic locking, and automatic pre-write backups (auto-pruned past `100` files / `14` days) |
 | **Coarse or missing security** | Unrestricted shell or a single basic path check | Explicit `macAllowedRoots`, `macWriteRoots`, `macDenyWriteRoots` (protects `.ssh` / `.zshrc` / `LaunchAgents`), `macCommandDenyPatterns`, and optional macOS `sandbox-exec` |

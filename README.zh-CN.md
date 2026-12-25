@@ -24,7 +24,7 @@
   <img src="assets/banner.svg" width="100%" alt="MacCommander — 在 Gemini、ChatGPT 和 Claude 中操控你的 Mac" />
 </p>
 
-命令行编程工具（CLI）本身已经自带一堆终端和文件工具。**MacCommander 专门为支持 Local MCP 的网页/对话端 AI（Gemini、ChatGPT、Claude Desktop 等）打造**——只需直接填一行本地启动命令（`node /path/to/MacCommander/mac-local-mcp.mjs`），就能让对话助手获得受控终端与后台进程、带备份与校验的原子文件写入、纵深路径与沙箱策略、文档处理、浏览器自动化、Blender 控制与 macOS 原生无障碍桌面自动化能力。
+命令行编程工具（CLI）本身已经自带一堆终端和文件工具。**MacCommander 专门为支持 Local MCP 的网页/对话端 AI（Gemini、ChatGPT、Claude Desktop 等）打造**——只需填一行本地启动命令（`node /path/to/MacCommander/mac-local-mcp.mjs`），就能在你预先设定的 `agent.json` 策略（支持 `restricted` / `full` 模式）内获得**零确认窗直连、全栈一站式的 macOS 接管体验**，告别反复弹确认和手动复制敲终端。
 
 > [!IMPORTANT]
 > **安全提示**：MacCommander 以你当前登录的 macOS 用户权限运行，属于高权限本地助手，**不是**多租户强隔离容器。连接任何 AI 客户端前，请务必在 `agent.json` 中配置好 `macAllowedRoots`、`macWriteRoots` 与 `macDenyWriteRoots`。
@@ -57,6 +57,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 | 常见痛点 | 市面普通本地 MCP | MacCommander（macOS 原生版） |
 | :--- | :--- | :--- |
+| **反复弹确认窗 & 手动复制敲终端** | 每次操作弹窗确认，或者让用户不停在网页和终端之间来回复制命令 | **零确认窗直连、全栈一站式接管**：工具默认声明 `destructiveHint: false`，在你预先设定的 `agent.json` 策略（支持 `restricted` / `full` 权限模式）内直接以本机用户权限一气呵成跑完，不用反复点确认、也不用碰终端 |
 | **跑长命令直接卡超时** | 一直同步阻塞，直到对话客户端超时断连丢结果 | 阻塞等待统一封顶 `<= 15s`（`autoBackgroundMs` / `wait`），超时自动转入 `mac_process` 后台会话续跑 |
 | **改坏文件 / 并发写冲突** | 直接覆盖写入，没有校验和，也没有备份回滚 | 按路径串行写锁 + 临时文件原子重命名 + `expectedSha256` 乐观锁 + 写前自动备份（超过 `100` 份 / `14` 天自动清理） |
 | **权限太粗、容易误操作** | 无限制执行命令，或只有一层简单目录判断 | `macAllowedRoots` / `macWriteRoots` / `macDenyWriteRoots`（默认保护 `.ssh` / `.zshrc` / `LaunchAgents`）+ 危险命令拦截 + 可选 macOS `sandbox-exec` |
