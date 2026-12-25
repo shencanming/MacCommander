@@ -1,130 +1,185 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 452" width="960" height="452" fill="none" role="img" aria-label="MacCommander vs Desktop Commander">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 506" width="960" height="506" fill="none" role="img" aria-label="MacCommander vs Typical GitHub MCPs and Desktop Commander">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="960" y2="452" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bg" x1="0" y1="0" x2="960" y2="506" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#0B0F1A"/>
       <stop offset="100%" stop-color="#090D16"/>
     </linearGradient>
-    <linearGradient id="mcCol" x1="616" y1="16" x2="616" y2="436" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.16"/>
+    <linearGradient id="mcCol" x1="656" y1="16" x2="656" y2="490" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.18"/>
       <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.14"/>
     </linearGradient>
-    <linearGradient id="mcBorder" x1="616" y1="16" x2="938" y2="436" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.72"/>
-      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.58"/>
+    <linearGradient id="mcBorder" x1="656" y1="16" x2="940" y2="490" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.62"/>
     </linearGradient>
-    <linearGradient id="mcPill" x1="636" y1="28" x2="918" y2="66" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mcPill" x1="670" y1="28" x2="926" y2="64" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#0284C7"/>
       <stop offset="100%" stop-color="#4F46E5"/>
     </linearGradient>
+    <linearGradient id="shimmer" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#E0F2FE" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="mcHeadClip">
+      <rect x="656" y="16" width="284" height="474" rx="14"/>
+    </clipPath>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif; }
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      @keyframes slideGlow { from { transform: translateX(-280px); } to { transform: translateX(300px); } }
+      .shimmer-bar { animation: slideGlow 3.2s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .shimmer-bar { animation: none; opacity: 0; }
+      }
     </style>
   </defs>
 
   <!-- Outer container -->
-  <rect x="0.5" y="0.5" width="959" height="451" rx="16" fill="url(#bg)" stroke="#1E293B"/>
+  <rect x="0.5" y="0.5" width="959" height="505" rx="16" fill="url(#bg)" stroke="#1E293B"/>
 
   <!-- Highlighted MacCommander column -->
-  <rect x="616" y="16" width="322" height="420" rx="14" fill="url(#mcCol)" stroke="url(#mcBorder)" stroke-width="1.4"/>
+  <rect x="656" y="16" width="284" height="474" rx="14" fill="url(#mcCol)" stroke="url(#mcBorder)" stroke-width="1.4"/>
+  <g clip-path="url(#mcHeadClip)">
+    <rect x="656" y="16" width="220" height="3" fill="url(#shimmer)" class="shimmer-bar"/>
+  </g>
 
   <!-- Headers -->
-  <text x="34" y="51" fill="#94A3B8" font-size="11.5" font-weight="700" letter-spacing="1.2" class="sans">CAPABILITY</text>
+  <text x="26" y="51" fill="#94A3B8" font-size="11.2" font-weight="700" letter-spacing="1.1" class="sans">CAPABILITY</text>
 
-  <rect x="332" y="28" width="268" height="36" rx="10" fill="#131926" stroke="#25314D" stroke-width="1"/>
-  <text x="466" y="51" text-anchor="middle" fill="#94A3B8" font-size="13" font-weight="600" class="sans">Desktop Commander</text>
+  <rect x="232" y="28" width="202" height="36" rx="10" fill="#131926" stroke="#25314D"/>
+  <text x="333" y="51" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="600" class="sans">Typical GitHub MCPs</text>
 
-  <rect x="634" y="28" width="286" height="36" rx="10" fill="url(#mcPill)"/>
-  <text x="777" y="51" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700" class="sans">⌘  MacCommander (macOS)</text>
+  <rect x="444" y="28" width="202" height="36" rx="10" fill="#131926" stroke="#25314D"/>
+  <text x="545" y="51" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="600" class="sans">Desktop Commander</text>
 
-  <!-- Subtle alternating row bands -->
+  <rect x="670" y="28" width="256" height="36" rx="10" fill="url(#mcPill)"/>
+  <text x="798" y="51" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" class="sans">⌘  MacCommander</text>
+
+  <!-- Alternating row bands (9 rows, pitch 44, top y=84) -->
   <g>
-    <rect x="20" y="82" width="584" height="42" rx="8" fill="#111725" fill-opacity="0.72"/>
-    <rect x="20" y="168" width="584" height="42" rx="8" fill="#111725" fill-opacity="0.72"/>
-    <rect x="20" y="254" width="584" height="42" rx="8" fill="#111725" fill-opacity="0.72"/>
-    <rect x="20" y="340" width="584" height="42" rx="8" fill="#111725" fill-opacity="0.72"/>
+    <rect x="18" y="84" width="630" height="40" rx="8" fill="#111725" fill-opacity="0.72"/>
+    <rect x="18" y="172" width="630" height="40" rx="8" fill="#111725" fill-opacity="0.72"/>
+    <rect x="18" y="260" width="630" height="40" rx="8" fill="#111725" fill-opacity="0.72"/>
+    <rect x="18" y="348" width="630" height="40" rx="8" fill="#111725" fill-opacity="0.72"/>
+    <rect x="18" y="436" width="630" height="40" rx="8" fill="#111725" fill-opacity="0.72"/>
   </g>
-  <!-- Horizontal hairlines inside MacCommander column -->
   <g stroke="#38BDF8" stroke-opacity="0.14" stroke-width="1">
-    <line x1="634" y1="125" x2="920" y2="125"/>
-    <line x1="634" y1="168" x2="920" y2="168"/>
-    <line x1="634" y1="211" x2="920" y2="211"/>
-    <line x1="634" y1="254" x2="920" y2="254"/>
-    <line x1="634" y1="297" x2="920" y2="297"/>
-    <line x1="634" y1="340" x2="920" y2="340"/>
-    <line x1="634" y1="383" x2="920" y2="383"/>
+    <line x1="670" y1="126" x2="926" y2="126"/>
+    <line x1="670" y1="170" x2="926" y2="170"/>
+    <line x1="670" y1="214" x2="926" y2="214"/>
+    <line x1="670" y1="258" x2="926" y2="258"/>
+    <line x1="670" y1="302" x2="926" y2="302"/>
+    <line x1="670" y1="346" x2="926" y2="346"/>
+    <line x1="670" y1="390" x2="926" y2="390"/>
+    <line x1="670" y1="434" x2="926" y2="434"/>
   </g>
 
-  <!-- ROW 1: Zero Confirmation Popups (cy=103) -->
-  <text x="34" y="108" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">Zero Confirmation Popups</text>
-  <circle cx="352" cy="103" r="10" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.4"/>
-  <path d="M 352 97 L 357.5 106.5 H 346.5 Z" stroke="#FBBF24" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
-  <text x="372" y="107.5" fill="#94A3B8" font-size="12" class="sans">Per-step client prompts</text>
-  <circle cx="644" cy="103" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 103 L 642.8 106.5 L 649 99.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="107.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">destructiveHint: false + local policy</text>
+  <!-- ROW 1: Zero-Popup Direct Control (cy=104) -->
+  <text x="28" y="108.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Zero-Popup Direct Control</text>
+  <circle cx="250" cy="104" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 250 99 L 254.6 107 H 245.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="267" y="108" fill="#94A3B8" font-size="11.2" class="sans">Frequent confirm spam</text>
+  <circle cx="462" cy="104" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 462 99 L 466.6 107 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="479" y="108" fill="#94A3B8" font-size="11.2" class="sans">Per-step client prompts</text>
+  <circle cx="678" cy="104" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 104 L 677 107 L 682.2 101" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="108" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">destructiveHint: false + local policy</text>
 
-  <!-- ROW 2: Native macOS GUI & AX (cy=146) -->
-  <text x="34" y="151" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">Native macOS GUI &amp; AX</text>
-  <circle cx="352" cy="146" r="10" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.4"/>
-  <path d="M 348.5 142.5 L 355.5 149.5 M 355.5 142.5 L 348.5 149.5" stroke="#FB7185" stroke-width="1.6" stroke-linecap="round"/>
-  <text x="372" y="150.5" fill="#64748B" font-size="12" class="sans">Not included</text>
-  <circle cx="644" cy="146" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 146 L 642.8 149.5 L 649 142.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="150.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">mac_desktop + ax-action + screenshot</text>
+  <!-- ROW 2: Local + Self-Hosted Remote (cy=148) -->
+  <text x="28" y="152.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Local + Self-Hosted Remote</text>
+  <circle cx="250" cy="148" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 247 145 L 253 151 M 253 145 L 247 151" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="267" y="152" fill="#64748B" font-size="11.2" class="sans">Local stdio only</text>
+  <circle cx="462" cy="148" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 462 143 L 466.6 151 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="479" y="152" fill="#94A3B8" font-size="11.2" class="sans">Optional vendor relay</text>
+  <circle cx="678" cy="148" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 148 L 677 151 L 682.2 145" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="152" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">Local default + AI-deployable VPS</text>
 
-  <!-- ROW 3: Browser & Blender 3D (cy=189) -->
-  <text x="34" y="194" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">Browser &amp; Blender 3D</text>
-  <circle cx="352" cy="189" r="10" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.4"/>
-  <path d="M 348.5 185.5 L 355.5 192.5 M 355.5 185.5 L 348.5 192.5" stroke="#FB7185" stroke-width="1.6" stroke-linecap="round"/>
-  <text x="372" y="193.5" fill="#64748B" font-size="12" class="sans">Not included</text>
-  <circle cx="644" cy="189" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 189 L 642.8 192.5 L 649 185.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="193.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">Built-in Chrome CDP + Blender bridge</text>
+  <!-- ROW 3: All-in-One Scope (cy=192) -->
+  <text x="28" y="196.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">All-in-One Tool Suite</text>
+  <circle cx="250" cy="192" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 247 189 L 253 195 M 253 189 L 247 195" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="267" y="196" fill="#64748B" font-size="11.2" class="sans">Single-purpose servers</text>
+  <circle cx="462" cy="192" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 462 187 L 466.6 195 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="479" y="196" fill="#94A3B8" font-size="11.2" class="sans">Files + shell mainly</text>
+  <circle cx="678" cy="192" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 192 L 677 195 L 682.2 189" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="196" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">18 tools · Chrome · Blender · Docs</text>
 
-  <!-- ROW 4: Host Sandbox Bypass (cy=232) -->
-  <text x="34" y="237" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">Host Sandbox Bypass (IPC)</text>
-  <circle cx="352" cy="232" r="10" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.4"/>
-  <path d="M 348.5 228.5 L 355.5 235.5 M 355.5 228.5 L 348.5 235.5" stroke="#FB7185" stroke-width="1.6" stroke-linecap="round"/>
-  <text x="372" y="236.5" fill="#64748B" font-size="12" class="sans">Child process only</text>
-  <circle cx="644" cy="232" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 232 L 642.8 235.5 L 649 228.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="236.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">local-ipc.sock daemon + auto fallback</text>
+  <!-- ROW 4: Native macOS GUI & AX (cy=236) -->
+  <text x="28" y="240.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Native macOS GUI &amp; AX</text>
+  <circle cx="250" cy="236" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 247 233 L 253 239 M 253 233 L 247 239" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="267" y="240" fill="#64748B" font-size="11.2" class="sans">Separate plugin needed</text>
+  <circle cx="462" cy="236" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 459 233 L 465 239 M 465 233 L 459 239" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="479" y="240" fill="#64748B" font-size="11.2" class="sans">Not included</text>
+  <circle cx="678" cy="236" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 236 L 677 239 L 682.2 233" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="240" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">ax-action + desktop + screenshot</text>
 
-  <!-- ROW 5: Timeout Protection (cy=275) -->
-  <text x="34" y="280" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">Long-Command Protection</text>
-  <circle cx="352" cy="275" r="10" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.4"/>
-  <path d="M 352 269 L 357.5 278.5 H 346.5 Z" stroke="#FBBF24" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
-  <text x="372" y="279.5" fill="#94A3B8" font-size="12" class="sans">Can hit client timeout</text>
-  <circle cx="644" cy="275" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 275 L 642.8 278.5 L 649 271.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="279.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">&lt;= 15s clamp + auto background</text>
+  <!-- ROW 5: Host Sandbox Bypass (IPC) (cy=280) -->
+  <text x="28" y="284.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Host Sandbox Bypass (IPC)</text>
+  <circle cx="250" cy="280" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 247 277 L 253 283 M 253 277 L 247 283" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="267" y="284" fill="#64748B" font-size="11.2" class="sans">Child process only</text>
+  <circle cx="462" cy="280" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 459 277 L 465 283 M 465 277 L 459 283" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="479" y="284" fill="#64748B" font-size="11.2" class="sans">Child process only</text>
+  <circle cx="678" cy="280" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 280 L 677 283 L 682.2 277" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="284" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">local-ipc.sock + auto fallback</text>
 
-  <!-- ROW 6: Atomic Writes & Backups (cy=318) -->
-  <text x="34" y="323" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">Atomic Writes &amp; Backups</text>
-  <circle cx="352" cy="318" r="10" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.4"/>
-  <path d="M 352 312 L 357.5 321.5 H 346.5 Z" stroke="#FBBF24" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
-  <text x="372" y="322.5" fill="#94A3B8" font-size="12" class="sans">Direct edits</text>
-  <circle cx="644" cy="318" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 318 L 642.8 321.5 L 649 314.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="322.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">Path lock + SHA-256 + auto backup</text>
+  <!-- ROW 6: Long-Command Protection (cy=324) -->
+  <text x="28" y="328.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Long-Command Protection</text>
+  <circle cx="250" cy="324" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 247 321 L 253 327 M 253 321 L 247 327" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="267" y="328" fill="#64748B" font-size="11.2" class="sans">Blocks &amp; times out</text>
+  <circle cx="462" cy="324" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 462 319 L 466.6 327 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="479" y="328" fill="#94A3B8" font-size="11.2" class="sans">Can hit client timeout</text>
+  <circle cx="678" cy="324" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 324 L 677 327 L 682.2 321" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="328" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">&lt;= 15s clamp + auto background</text>
 
-  <!-- ROW 7: macOS Sandbox & Deny Rules (cy=361) -->
-  <text x="34" y="366" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">macOS Sandbox &amp; Deny Rules</text>
-  <circle cx="352" cy="361" r="10" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.4"/>
-  <path d="M 352 355 L 357.5 364.5 H 346.5 Z" stroke="#FBBF24" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
-  <text x="372" y="365.5" fill="#94A3B8" font-size="12" class="sans">Allowed directories only</text>
-  <circle cx="644" cy="361" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 361 L 642.8 364.5 L 649 357.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="365.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">Read / Write / Deny + sandbox-exec</text>
+  <!-- ROW 7: Atomic Writes & Backups (cy=368) -->
+  <text x="28" y="372.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Atomic Writes &amp; Backups</text>
+  <circle cx="250" cy="368" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 247 365 L 253 371 M 253 365 L 247 371" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="267" y="372" fill="#64748B" font-size="11.2" class="sans">Raw overwrite</text>
+  <circle cx="462" cy="368" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 462 363 L 466.6 371 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="479" y="372" fill="#94A3B8" font-size="11.2" class="sans">Direct edits</text>
+  <circle cx="678" cy="368" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 368 L 677 371 L 682.2 365" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="372" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">Path lock + SHA-256 + backup</text>
 
-  <!-- ROW 8: Zero-Install & Web Presets (cy=404) -->
-  <text x="34" y="409" fill="#F1F5F9" font-size="13" font-weight="600" class="sans">Zero-Install &amp; Web Presets</text>
-  <circle cx="352" cy="404" r="10" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.4"/>
-  <path d="M 352 398 L 357.5 407.5 H 346.5 Z" stroke="#FBBF24" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
-  <text x="372" y="408.5" fill="#94A3B8" font-size="12" class="sans">npx / optional cloud relay</text>
-  <circle cx="644" cy="404" r="10" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="1.4"/>
-  <path d="M 639.5 404 L 642.8 407.5 L 649 400.5" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="664" y="408.5" fill="#F8FAFC" font-size="12" font-weight="600" class="sans">Zero npm install + web-code / desktop</text>
+  <!-- ROW 8: macOS Sandbox & Deny Rules (cy=412) -->
+  <text x="28" y="416.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Sandbox &amp; Deny Rules</text>
+  <circle cx="250" cy="412" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 250 407 L 254.6 415 H 245.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="267" y="416" fill="#94A3B8" font-size="11.2" class="sans">Single allowlist path</text>
+  <circle cx="462" cy="412" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 462 407 L 466.6 415 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="479" y="416" fill="#94A3B8" font-size="11.2" class="sans">Allowed dirs only</text>
+  <circle cx="678" cy="412" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 412 L 677 415 L 682.2 409" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="416" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">Read/Write/Deny + sandbox-exec</text>
+
+  <!-- ROW 9: Zero-Install & AI Setup (cy=456) -->
+  <text x="28" y="460.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Zero-Install &amp; AI Setup</text>
+  <circle cx="250" cy="456" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
+  <path d="M 247 453 L 253 459 M 253 453 L 247 459" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="267" y="460" fill="#64748B" font-size="11.2" class="sans">Heavy npm / venv setup</text>
+  <circle cx="462" cy="456" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
+  <path d="M 462 451 L 466.6 459 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+  <text x="479" y="460" fill="#94A3B8" font-size="11.2" class="sans">npx downloads deps</text>
+  <circle cx="678" cy="456" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
+  <path d="M 674.2 456 L 677 459 L 682.2 453" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="696" y="460" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">0 npm install + npm run setup</text>
 </svg>

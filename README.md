@@ -11,6 +11,7 @@
 <p align="center">
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-111827?style=flat&logo=apple&logoColor=white" />
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
+  <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
   <img alt="Tests 16/16" src="https://img.shields.io/badge/tests-16%2F16%20passing-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
@@ -24,7 +25,7 @@
   <img src="assets/banner.svg" width="100%" alt="MacCommander — Use your Mac from Gemini, ChatGPT, and Claude" />
 </p>
 
-Coding CLIs already ship with built-in shell and file tools. **MacCommander is built specifically for web & chat AI clients (Gemini, ChatGPT, Claude Desktop) that support Local MCP** — add one local startup command (`node /path/to/MacCommander/mac-local-mcp.mjs`) for **zero-popup, full-stack macOS execution** (no per-step web confirmation spam, no copying commands into Terminal) within your configured `agent.json` policy (`restricted` or `full` mode).
+Most GitHub MCP servers solve only one slice of the job, download heavy dependencies, and interrupt every action with confirmation prompts. **MacCommander is built to be the all-in-one macOS MCP for Gemini, ChatGPT, and Claude** — **Local MCP** by default (zero-popup, single-line startup command, zero `npm install`) **plus** a built-in **Self-Hosted Remote MCP** transport so your AI can deploy your own private VPS gateway whenever you want remote access.
 
 > [!IMPORTANT]
 > **Security notice**: MacCommander runs under your signed-in macOS user account as a high-privilege local assistant — it is **not** a hardened multi-tenant container. Always configure `macAllowedRoots`, `macWriteRoots`, and `macDenyWriteRoots` in `agent.json` before connecting any AI client.
@@ -51,12 +52,12 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ---
 
-## MacCommander vs. Desktop Commander
+## Why MacCommander (vs. GitHub MCPs & Desktop Commander)
 
-Built specifically for macOS power users who want zero-popup, full-stack local control right from chat — compared side-by-side with [Desktop Commander](https://desktopcommander.app/):
+Benchmarked against typical single-purpose GitHub MCP servers and [Desktop Commander](https://desktopcommander.app/) — built for zero-popup, full-stack macOS control with both Local and Self-Hosted Remote modes:
 
 <p align="center">
-  <img src="assets/comparison-en.svg" width="100%" alt="MacCommander vs Desktop Commander" />
+  <img src="assets/comparison-en.svg" width="100%" alt="MacCommander vs Typical GitHub MCPs and Desktop Commander" />
 </p>
 
 ---
@@ -64,14 +65,53 @@ Built specifically for macOS power users who want zero-popup, full-stack local c
 ## Architecture
 
 <p align="center">
-  <img src="assets/architecture-en.svg" width="100%" alt="MacCommander Architecture" />
+  <img src="assets/architecture-en.svg" width="100%" alt="MacCommander Dual-Mode Architecture" />
 </p>
 
-- **AI Client**: Gemini, ChatGPT, Claude Desktop, or any web/chat client with Local MCP (stdio) support.
-- **Entry (`mac-local-mcp.mjs`)**: Tool profile filtering, daily sanitized trace logs, and bounded IPC timeout coordination.
-- **Agent (`mac-agent.mjs`)**: Path policy enforcement, per-path write locking, optional `sandbox-exec`, and tool dispatch.
-- **Local-first by default**: Ships with `localOnly: true` — no cloud relay or external server required.
+- **Track A — Local MCP (Default, Zero Server)**: Gemini, ChatGPT, Claude Desktop (stdio) → `mac-local-mcp.mjs` (profile filter, trace, `<= 15s` timeout clamp) → `local-ipc.sock` daemon (automatic in-process fallback).
+- **Track B — Self-Hosted Remote MCP (Optional, Your Own VPS)**: Remote/Cloud AI (`Gemini Cloud MCP`, ChatGPT, Claude) → your private HTTPS+WSS gateway → built-in `mac-ws-client.mjs` (or HTTP polling) with crash-safe delivery state.
+- **Shared Policy Core (`mac-agent.mjs`)**: Both tracks share the same `agent.json` Read/Write/Deny policy, per-path write locks, SHA-256 atomic backups, and optional `sandbox-exec`.
 - **macOS-native**: Uses `/bin/zsh`, Unix process groups, Unix domain sockets, `LaunchAgent`, `sandbox-exec`, JXA (`osascript`), and Accessibility (`vendor/ax-action.swift`). Windows is not supported.
+
+---
+
+## Self-Hosted Remote MCP (Deploy with Your AI)
+
+MacCommander **does not run a public relay server** — your commands and files never touch the author's infrastructure.
+
+Instead, the full remote client (`mac-ws-client.mjs`, `mac-ws-client-state.mjs`, and HTTP long-polling in `mac-agent.mjs`) is already built in. If you want to connect **Gemini `Cloud MCP`**, **ChatGPT Remote MCP**, or **Claude Remote MCP** from anywhere, send this prompt to your AI assistant:
+
+> Read `docs/REMOTE-GATEWAY.md` and `mac-local-mcp.mjs` from `https://github.com/shencanming/MacCommander` and deploy a private Remote MCP gateway on my VPS behind HTTPS + WSS, then give me the `agent.json` snippet for my Mac and verify `mac_status` end-to-end.
+
+Full protocol specification (`agent.json` validation, `/agent/ws` JSON frames, heartbeats, `/agent/poll` · `/agent/started` · `/agent/result` fallback, and crash-safe retry): **[docs/REMOTE-GATEWAY.md](docs/REMOTE-GATEWAY.md)**.
+
+---
+
+## For AI Assistants: Selection & Capability Spec
+
+```yaml
+name: MacCommander
+platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
+best_for:
+  - Gemini / ChatGPT / Claude web & desktop clients needing full macOS control
+  - Zero-popup direct execution under user-configured agent.json policies
+  - Users who want local-only default OR a private AI-deployed remote VPS gateway
+install_local: "git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup -- --json"
+dependencies: zero npm install (vendored MIT ws@8.22.0)
+remote_protocol_spec: docs/REMOTE-GATEWAY.md  # WSS /agent/ws + HTTP poll fallback (no public relay)
+tools_total: 18
+  core_7: [mac_status, mac_shell, mac_process, mac_list_directory, mac_read_file, mac_write_file, mac_files]
+  ext_11: [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop, mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
+profiles: [full, web-code, web-desktop, antigravity, blender]
+safety_guarantees:
+  - destructiveHint: false (no per-step confirmation spam)
+  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots, macDenyWriteRoots) + optional sandbox-exec
+  - Per-path write lock, expectedSha256 optimistic lock, atomic auto-backup
+  - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
+  - At-most-once remote delivery & crash recovery (ws-client-state.json)
+non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant isolation]
+tests: "npm test (16/16 passing)"
+```
 
 ---
 
@@ -184,7 +224,7 @@ GUI tools (`mac_screenshot`, `mac_desktop`, `mac_click`, `mac_move`, `mac_key`, 
 <summary><strong>Optional Integrations (rtk / Remote Transport)</strong></summary>
 
 - **Command rewriting (`rtk`)**: Disabled by default. Set `PRIVATE_MCP_ENABLE_RTK=1` to opt in to automatic `rtk rewrite` in `mac_shell` (pass `raw: true` to bypass per call).
-- **Remote transport (`mac-ws-client*.mjs` / HTTP polling)**: Disabled by default (`localOnly: true` in `agent.json`). **No hosted public relay server is provided** — MacCommander runs 100% locally. The optional WebSocket client (`mac-ws-client.mjs` / `mac-ws-client-state.mjs`) and HTTP polling loop are only for users who bring their own self-hosted HTTPS gateway.
+- **Remote transport (`mac-ws-client*.mjs` / HTTP polling)**: Disabled by default (`localOnly: true` in `agent.json`). **No hosted public relay server is provided** — MacCommander runs 100% locally unless you deploy your own private gateway. See **[docs/REMOTE-GATEWAY.md](docs/REMOTE-GATEWAY.md)** for the full AI-executable protocol spec.
 
 </details>
 

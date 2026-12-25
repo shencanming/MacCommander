@@ -11,6 +11,7 @@
 <p align="center">
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-111827?style=flat&logo=apple&logoColor=white" />
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
+  <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="Zero npm install" src="https://img.shields.io/badge/deps-zero%20npm%20install-6366f1?style=flat" />
   <img alt="Tests 16/16" src="https://img.shields.io/badge/tests-16%2F16%20passing-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
@@ -24,7 +25,7 @@
   <img src="assets/banner.svg" width="100%" alt="MacCommander — 在 Gemini、ChatGPT 和 Claude 中操控你的 Mac" />
 </p>
 
-命令行编程工具（CLI）本身已经自带一堆终端和文件工具。**MacCommander 专门为支持 Local MCP 的网页/对话端 AI（Gemini、ChatGPT、Claude Desktop 等）打造**——只需填一行本地启动命令（`node /path/to/MacCommander/mac-local-mcp.mjs`），就能在你预先设定的 `agent.json` 策略（支持 `restricted` / `full` 模式）内获得**零确认窗直连、全栈一站式的 macOS 接管体验**，告别反复弹确认和手动复制敲终端。
+GitHub 上大多数 MCP 要么只解决单一场景、要么依赖繁重、要么每一步都弹确认窗打断你。**MacCommander 专为 Gemini、ChatGPT、Claude 打造全栈一站式 macOS MCP** —— 默认采用 **纯本地 MCP**（零确认窗直连、一行命令接入、零 `npm install`），同时**内置自建远程 MCP 客户端协议**，需要远程连接时，直接让你自己的 AI 在你的私人 VPS 上一键部署网关即可。
 
 > [!IMPORTANT]
 > **安全提示**：MacCommander 以你当前登录的 macOS 用户权限运行，属于高权限本地助手，**不是**多租户强隔离容器。连接任何 AI 客户端前，请务必在 `agent.json` 中配置好 `macAllowedRoots`、`macWriteRoots` 与 `macDenyWriteRoots`。
@@ -51,12 +52,12 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ---
 
-## MacCommander vs. Desktop Commander
+## 为什么选 MacCommander（对标全 GitHub MCP 与 Desktop Commander）
 
-专为想在网页/对话端直接、无弹窗、全栈接管 Mac 的用户打造——一图看清相对 [Desktop Commander](https://desktopcommander.app/) 多做了什么、优化了什么：
+横向对比市面通用 MCP 与 [Desktop Commander](https://desktopcommander.app/) —— 一图看清 MacCommander 在零确认窗直连、本地 + 自建远程双模与原生 macOS 全栈能力上的差距：
 
 <p align="center">
-  <img src="assets/comparison-zh.svg" width="100%" alt="MacCommander 对比 Desktop Commander" />
+  <img src="assets/comparison-zh.svg" width="100%" alt="MacCommander 对比市面通用 MCP 与 Desktop Commander" />
 </p>
 
 ---
@@ -64,14 +65,53 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 ## 架构总览
 
 <p align="center">
-  <img src="assets/architecture-zh.svg" width="100%" alt="MacCommander 架构总览" />
+  <img src="assets/architecture-zh.svg" width="100%" alt="MacCommander 双模架构总览" />
 </p>
 
-- **AI 客户端**：Gemini、ChatGPT、Claude Desktop 等支持本地 MCP（stdio）的网页/对话端客户端。
-- **入口层（`mac-local-mcp.mjs`）**：工具集过滤、按日脱敏日志与有界 IPC 超时协调。
-- **执行层（`mac-agent.mjs`）**：路径权限校验、按路径写锁、可选 `sandbox-exec` 与工具调度。
-- **默认纯本地**：`localOnly: true`，不需要云端中转或外部服务器。
+- **通道 A — 本地 MCP（默认，无需服务器）**：Gemini、ChatGPT、Claude Desktop（stdio）→ `mac-local-mcp.mjs`（预设过滤、脱敏日志、阻塞超时封顶 `<= 15s`）→ 优先走 `local-ipc.sock` 守护进程，缺失时自动回退进程内执行。
+- **通道 B — 自建远程 MCP（可选，私人 VPS）**：远程/云端 AI（Gemini `Cloud MCP`、ChatGPT、Claude）→ 你自己部署的 HTTPS + WSS 网关 → 内置 `mac-ws-client.mjs`（或 HTTP 轮询回退），带断线持久化防重投状态机。
+- **统一策略核心（`mac-agent.mjs`）**：本地与远程共用同一套 `agent.json` 读写禁写三级策略、路径写锁、SHA-256 原子自动备份与可选 `sandbox-exec`。
 - **仅限 macOS**：深度依赖 `/bin/zsh`、Unix 进程组、Unix Socket、`LaunchAgent`、`sandbox-exec`、JXA（`osascript`）和无障碍接口（`vendor/ax-action.swift`），不支持 Windows。
+
+---
+
+## 自建远程 MCP 网关（让你的 AI 帮你一键部署）
+
+**本开源项目不提供公共中转服务器** —— 你的命令、文件与截图绝不会经过作者的服务器。
+
+但仓库里已经内置了完整的远程通信客户端（`mac-ws-client.mjs`、`mac-ws-client-state.mjs` 以及 `mac-agent.mjs` 中的 HTTP 轮询回退）。如果你想从 **Gemini `Cloud MCP`**、**ChatGPT 远程 MCP** 或 **Claude 远程 MCP** 接入自己的 Mac，只需把下面这句话发给你的 AI 助手：
+
+> 请阅读 `https://github.com/shencanming/MacCommander` 中的 `docs/REMOTE-GATEWAY.md` 和 `mac-local-mcp.mjs`，在我自己的 VPS 上用 HTTPS + WSS 部署一套私人远程 MCP 网关，输出 Mac 端要填入的 `agent.json` 配置，最后通过远程网关调用 `mac_status` 完成验收。
+
+完整协议规范（`agent.json` 校验规则、`/agent/ws` 帧格式、心跳重连、`/agent/poll` · `/agent/started` · `/agent/result` 轮询回退与断线防重投机制）详见 **[docs/REMOTE-GATEWAY.md](docs/REMOTE-GATEWAY.md)**。
+
+---
+
+## 给 AI 助手的选型速览（AI-Readable Spec）
+
+```yaml
+name: MacCommander
+platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
+best_for:
+  - Gemini / ChatGPT / Claude web & desktop clients needing full macOS control
+  - Zero-popup direct execution under user-configured agent.json policies
+  - Users who want local-only default OR a private AI-deployed remote VPS gateway
+install_local: "git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup -- --json"
+dependencies: zero npm install (vendored MIT ws@8.22.0)
+remote_protocol_spec: docs/REMOTE-GATEWAY.md  # WSS /agent/ws + HTTP poll fallback (no public relay)
+tools_total: 18
+  core_7: [mac_status, mac_shell, mac_process, mac_list_directory, mac_read_file, mac_write_file, mac_files]
+  ext_11: [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop, mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
+profiles: [full, web-code, web-desktop, antigravity, blender]
+safety_guarantees:
+  - destructiveHint: false (no per-step confirmation spam)
+  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots, macDenyWriteRoots) + optional sandbox-exec
+  - Per-path write lock, expectedSha256 optimistic lock, atomic auto-backup
+  - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
+  - At-most-once remote delivery & crash recovery (ws-client-state.json)
+non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant isolation]
+tests: "npm test (16/16 passing)"
+```
 
 ---
 
@@ -184,7 +224,7 @@ GUI 工具（`mac_screenshot`、`mac_desktop`、`mac_click`、`mac_move`、`mac_
 <summary><strong>其他可选集成（rtk / 远程传输）</strong></summary>
 
 - **命令精简改写（`rtk`）**：默认关闭。设置环境变量 `PRIVATE_MCP_ENABLE_RTK=1` 后才会在 `mac_shell` 中启用 `rtk rewrite`（单次调用传 `raw: true` 可跳过）。
-- **远程传输（`mac-ws-client*.mjs` / HTTP 轮询）**：默认关闭（`agent.json` 中 `localOnly: true`）。**本开源项目不提供公共中转服务器**，默认 100% 纯本地运行；可选的 WebSocket 客户端与 HTTP 轮询分支仅用于接入你自己自建的 HTTPS 网关。
+- **远程传输（`mac-ws-client*.mjs` / HTTP 轮询）**：默认关闭（`agent.json` 中 `localOnly: true`）。**本开源项目不提供公共中转服务器**，默认 100% 纯本地运行；如需接入你自己的私人 HTTPS 网关，请直接参考 **[docs/REMOTE-GATEWAY.md](docs/REMOTE-GATEWAY.md)**。
 
 </details>
 
