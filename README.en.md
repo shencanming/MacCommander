@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/hero-en.svg" width="100%" alt="MacCommander — Turn Gemini, ChatGPT, and Claude web into a macOS Local Agent with kernel sandbox, anti-misclick guards, double-Esc killswitch, and native Mac App" />
+  <img src="assets/hero-flow-en.svg" width="100%" alt="MacCommander — Gemini / ChatGPT / Claude → MacCommander → 4 Guardrails & Native Engine → Your Mac" />
 </p>
 
 Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet remain trapped inside a chat box — either completely cut off from your machine or restricted to a single folder. Meanwhile, most GitHub MCP servers only cover a narrow slice, pull heavy dependencies, or interrupt every action with confirmation popups.
