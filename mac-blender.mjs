@@ -359,7 +359,17 @@ export function createMacBlenderService({
     return resolveWritePath(value);
   };
 
-  const status = async () => nonBlockingStatus(root);
+  const status = async () => {
+    try {
+      return {...(await nonBlockingStatus(root)), running: true};
+    } catch (error) {
+      const msg = error?.message || String(error);
+      if (/is busy\b/i.test(msg)) {
+        return {action: 'status', running: true, busy: true, reason: msg};
+      }
+      return {action: 'status', running: false, reason: msg};
+    }
+  };
   const query = async params => normalizeResult(await request(root, 'query', params));
   const screenshot = async params => {
     if (params?.path) params = {...params, path: await resolveWrite(params.path)};

@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="0 npm install" src="https://img.shields.io/badge/deps-0%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 29/29" src="https://img.shields.io/badge/tests-29%2F29-10b981?style=flat" />
+  <img alt="Tests 35/35" src="https://img.shields.io/badge/tests-35%2F35-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -137,7 +137,7 @@ safety_guarantees:
   - Built-in native desktop daemon (ScreenCaptureKit, UTF-16 chunked typing, drag/batch, double-Esc killswitch, mouse yield & cursor restore)
   - Chrome V2.1 guards ((tabId, ver) lock, expectedLabel, loop_breaker, hover visibleDelta)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
-tests: "npm test (29/29 passing)"
+tests: "npm test (35/35 passing)"
 ```
 
 ---
@@ -170,7 +170,7 @@ tests: "npm test (29/29 passing)"
 
 ## Manual Setup & Client Configuration
 
-If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **29** tests pass in ~1–2 seconds).
+If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **35** tests pass in ~1–2 seconds).
 
 ### Add to Gemini / ChatGPT / Claude Local MCP
 

@@ -5,10 +5,17 @@ import fs from 'node:fs';
 const quoteProfile = value => String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 const canonicalPath = value => {
   const resolved = path.resolve(value);
-  try {
-    return fs.realpathSync(resolved);
-  } catch {
-    return resolved;
+  let ancestor = resolved;
+  while (true) {
+    try {
+      const realAncestor = fs.realpathSync(ancestor);
+      return path.join(realAncestor, path.relative(ancestor, resolved));
+    } catch (error) {
+      if (error?.code !== 'ENOENT' && error?.code !== 'EACCES' && error?.code !== 'EPERM') return resolved;
+      const parent = path.dirname(ancestor);
+      if (parent === ancestor) return resolved;
+      ancestor = parent;
+    }
   }
 };
 const within = (root, target) =>
@@ -165,7 +172,7 @@ export function createMacSandbox({
       allowKeychainRead: allowKeychainRead === true,
       dockerImage: normalizedMode === 'docker' ? dockerImage : null,
       dockerNetwork: normalizedMode === 'docker' ? containerNetwork : null,
-      allowedRoots: roots,
+      allowedRoots: normalizedMode === 'off' ? null : roots,
       writeRoots: normalizedMode === 'off' ? null : writable,
       denyWriteRoots: normalizedMode === 'off' ? null : deniedWrites
     })

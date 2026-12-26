@@ -63,15 +63,16 @@ let sandbox=createMacSandbox({mode:'off',allowedRoots:[os.homedir()],writeRoots:
 let configuredPublicUrl=null;
 function classifyError(error){
  const msg=error?.message||String(error);
- if(/^\[(NOT_FOUND|DENIED_POLICY|DENIED_SANDBOX|DENIED_SYSTEM)\]/.test(msg))return msg;
- if(error?.code==='ENOENT'||/^ENOENT:/i.test(msg))return '[NOT_FOUND] '+msg;
+ if(/^\[(NOT_FOUND|DENIED_POLICY|DENIED_SANDBOX|DENIED_SYSTEM|CONFLICT)\]/.test(msg))return msg;
  if(/outside the configured (?:allowed|writable) roots|write-deny list|command guardrail/i.test(msg))return '[DENIED_POLICY] '+msg;
  if(error?.code==='EPERM'||error?.code==='EACCES'||error?.code==='EROFS'||/Operation not permitted|Permission denied/i.test(msg))return '[DENIED_SYSTEM] '+msg;
+ if(/\bexpectedSha256\b.*(?:does not match|was provided)|\bSHA256 mismatch\b/i.test(msg))return '[CONFLICT] '+msg;
+ if(error?.code==='ENOENT'||/^ENOENT:/i.test(msg))return '[NOT_FOUND] '+msg;
  return msg;
 }
 function shellErrorMeta(result){
  if(!result||result.exitCode===0)return {};
- const errText=(result.stderr||'')+'\\n'+(result.stdout||'');
+ const errText=(result.stderr||'')+'\n'+(result.stdout||'');
  if(/Operation not permitted|sandbox-exec/i.test(errText)){
   if(sandbox.mode==='sandbox-exec'&&!/^\/(?:Applications|System|Library|usr|bin|sbin)\b/m.test(errText)){
    return {errorCategory:'DENIED_SANDBOX',errorHint:'[DENIED_SANDBOX] Command was blocked by sandbox-exec (e.g. writing outside writeRoots or reading ~/.ssh / Keychains).'};
@@ -205,10 +206,48 @@ async function resolvedRoots(roots=accessPolicy.allowedRoots){
  }
  return resolved;
 }
-async function assertNotWriteDenied(resolved){
+async function resolveCanonicalWithMissingTail(target,depth=0){
+ if(depth>16)throw Error('Symlink resolution depth exceeded.');
+ const absTarget=path.resolve(target);
+ let ancestor=absTarget;
+ while(true){
+  try{
+   const realAncestor=await fs.realpath(ancestor);
+   return path.join(realAncestor,path.relative(ancestor,absTarget));
+  }catch(error){
+   if(error.code!=='ENOENT')throw error;
+   // Detect dangling symlinks before backing up to the parent directory
+   try{
+    const st=await fs.lstat(ancestor);
+    if(st.isSymbolicLink()){
+     const linkTarget=await fs.readlink(ancestor);
+     const resolvedLink=path.resolve(path.dirname(ancestor),linkTarget);
+     const tail=path.relative(ancestor,absTarget);
+     return resolveCanonicalWithMissingTail(tail?path.join(resolvedLink,tail):resolvedLink,depth+1);
+    }
+   }catch(lstatErr){
+    if(lstatErr.code!=='ENOENT')throw lstatErr;
+   }
+   const parent=path.dirname(ancestor);
+   if(parent===ancestor)return absTarget;
+   ancestor=parent;
+  }
+ }
+}
+async function assertNotWriteDenied(resolved,rawTarget=resolved){
  if(!accessPolicy.denyWriteRoots.length)return;
- const denied=await resolvedRoots(accessPolicy.denyWriteRoots);
- if(denied.some(root=>within(root,resolved)))throw Error('Path is in the configured write-deny list.');
+ const lexicalRaw=path.resolve(rawTarget);
+ const lexicalResolved=path.resolve(resolved);
+ for(const root of accessPolicy.denyWriteRoots){
+  const lexicalRoot=path.resolve(root);
+  if(within(lexicalRoot,lexicalRaw)||within(lexicalRoot,lexicalResolved)){
+   throw Error('Path is in the configured write-deny list.');
+  }
+  const canonicalRoot=await resolveCanonicalWithMissingTail(root);
+  if(within(canonicalRoot,resolved)){
+   throw Error('Path is in the configured write-deny list.');
+  }
+ }
 }
 async function assertExistingPathAllowed(target){
  if(accessPolicy.mode==='full')return target;
@@ -216,31 +255,22 @@ async function assertExistingPathAllowed(target){
  if(!roots.some(root=>within(root,real)))throw Error('Path is outside the configured allowed roots.');
  return real;
 }
-async function assertWritePathAllowed(target){
+async function assertWritePathAllowed(target,{createDirs=false}={}){
  if(accessPolicy.mode==='full')return target;
- const parent=await fs.realpath(path.dirname(target)),resolved=path.join(parent,path.basename(target));
- await assertNotWriteDenied(resolved);
+ let resolved;
+ if(!createDirs){
+  const parent=await fs.realpath(path.dirname(target));
+  resolved=path.join(parent,path.basename(target));
+ }else{
+  resolved=await resolveCanonicalWithMissingTail(target);
+ }
+ await assertNotWriteDenied(resolved,target);
  const roots=await resolvedRoots(accessPolicy.writeRoots);
  if(!roots.some(root=>within(root,resolved)))throw Error('Path is outside the configured writable roots.');
  return resolved;
 }
 async function assertBlenderWritePathAllowed(target){
- if(accessPolicy.mode==='full')return target;
- let ancestor=path.dirname(target);
- while(true){
-  try{
-   const realAncestor=await fs.realpath(ancestor),resolved=path.join(realAncestor,path.relative(ancestor,target));
-   await assertNotWriteDenied(resolved);
-   const roots=await resolvedRoots(accessPolicy.writeRoots);
-   if(!roots.some(root=>within(root,resolved)))throw Error('Path is outside the configured writable roots.');
-   return resolved;
-  }catch(error){
-   if(error.code!=='ENOENT')throw error;
-   const parent=path.dirname(ancestor);
-   if(parent===ancestor)throw error;
-   ancestor=parent;
-  }
- }
+ return assertWritePathAllowed(target,{createDirs:true});
 }
 function assertCommandAllowed(command){
  if(accessPolicy.mode==='full')return;
@@ -408,9 +438,37 @@ async function executeCore(tool,args,helper,context={}){
  if(tool==='mac_write_file'){
   const writeText=args.text!==undefined?args.text:args.content;
   if(typeof writeText!=='string')throw Error('mac_write_file requires a string "text" (or "content") parameter.');
-  const p=await assertWritePathAllowed(abs(args.path));
+  const createDirs=args.createDirs!==false;
+  const rawTarget=abs(args.path);
+  let p=await assertWritePathAllowed(rawTarget,{createDirs});
   return withPathLock([p],async()=>{
    let backup=null,mode=0o600;
+   const hasExpected=typeof args.expectedSha256==='string'&&Boolean(args.expectedSha256);
+   if(createDirs){
+    // Check expectedSha256 on missing target BEFORE creating empty parent directories
+    let exists=true;
+    try{await fs.lstat(p);}catch(e){if(e.code==='ENOENT')exists=false;else throw e;}
+    if(!exists&&hasExpected)throw Error('expectedSha256 was provided, but target file does not exist.');
+    if(!exists){
+     const parentDir=path.dirname(p);
+     const missing=[];
+     let cur=parentDir;
+     while(true){
+      try{await fs.lstat(cur);break;}catch(e){if(e.code!=='ENOENT')throw e;}
+      missing.unshift(cur);
+      const next=path.dirname(cur);
+      if(next===cur)break;
+      cur=next;
+     }
+     for(const dir of missing){
+      await assertWritePathAllowed(dir,{createDirs:true});
+      try{await fs.mkdir(dir);}catch(e){if(e.code!=='EEXIST')throw e;}
+     }
+     const rechecked=await assertWritePathAllowed(p,{createDirs:false});
+     if(path.resolve(rechecked)!==path.resolve(p))throw Error('Path changed during directory creation.');
+     p=rechecked;
+    }
+   }
    try{
     const stat=await fs.lstat(p);
     if(!stat.isFile())throw Error('Refusing to overwrite a symlink or non-regular file.');
@@ -490,7 +548,8 @@ async function executeCore(tool,args,helper,context={}){
     }finally{await fh.close();}
    }catch(e){recentLogs={error:e.message};}
   }
-  return text({...nativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
+  const {nativeDaemon:_dupNativeDaemon,...cleanNativeStatus}=nativeStatus||{};
+  return text({...cleanNativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
  }
  const res=await execNativeDesktop(helper,native,args,15000);
  return text(res);

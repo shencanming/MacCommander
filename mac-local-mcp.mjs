@@ -239,7 +239,7 @@ const TOOLS = [
   },
   {
     name: 'mac_write_file',
-    description: 'Write a UTF-8 file (requires path and text, or content alias). Existing files are backed up first and the backup path is returned.',
+    description: 'Write a UTF-8 file (requires path and text, or content alias). Automatically creates missing parent directories (createDirs defaults to true) after policy validation. Existing files are backed up first and the backup path is returned.',
     inputSchema: {
       type: 'object',
       required: ['path'],
@@ -248,6 +248,7 @@ const TOOLS = [
         text: { type: 'string', maxLength: 262144 },
         content: { type: 'string', maxLength: 262144 },
         expectedSha256: { type: 'string' },
+        createDirs: { type: 'boolean', description: 'Create missing parent directories automatically (default: true).' },
         chatSessionId: { type: 'string' }
       }
     }
