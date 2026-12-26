@@ -56,11 +56,15 @@ function extractFrame(node) {
   return {x, y, width, height};
 }
 
-export function createMacDesktopService({helperPath, runHelper, axActionBin = AX_ACTION_BIN}) {
+export function createMacDesktopService({helperPath, runHelper, axActionBin = AX_ACTION_BIN, callNative = null}) {
   const snapshots = new Map();
   let lastSnapshotId = null;
 
   const execHelper = async (cmd, payload = {}, timeoutMs = 10000) => {
+    if (typeof callNative === 'function') {
+      const ipcRes = await callNative(cmd, payload, timeoutMs);
+      if (ipcRes?.available) return ipcRes.result;
+    }
     let timer;
     try {
       const r = await Promise.race([
@@ -488,11 +492,36 @@ export function createMacDesktopService({helperPath, runHelper, axActionBin = AX
     throw Error(`Timed out waiting for UI element containing "${labelContains}".`);
   };
 
+  const drag = async ({fromX, fromY, toX, toY, button = 'left', dragSteps, steps, durationMs, restoreCursor = true, yieldToUser = true} = {}) => {
+    const resolvedSteps = dragSteps ?? steps;
+    return execHelper('drag', {
+      fromX,
+      fromY,
+      toX,
+      toY,
+      button: button === 'right' ? 'right' : 'left',
+      ...(resolvedSteps !== undefined ? {dragSteps: clamp(resolvedSteps, 4, 40, 12)} : {}),
+      ...(durationMs !== undefined ? {durationMs: clamp(durationMs, 40, 2000, 180)} : {}),
+      restoreCursor: restoreCursor !== false,
+      yieldToUser: yieldToUser !== false
+    }, 15000);
+  };
+
+  const batch = async ({steps, stopOnError = true} = {}) => {
+    if (!Array.isArray(steps) || steps.length === 0 || steps.length > 24) {
+      throw Error('batch requires 1..24 step objects.');
+    }
+    const timeoutMs = clamp(steps.length * 4000, 15000, 60000, 30000);
+    return execHelper('batch', {steps, stopOnError: stopOnError !== false}, timeoutMs);
+  };
+
   const execute = async (args = {}) => {
     const action = typeof args.action === 'string' ? args.action : '';
     if (action === 'snapshot') return snapshot(args);
     if (action === 'click_ref') return clickRef(args);
     if (action === 'type_ref') return typeRef(args);
+    if (action === 'drag') return drag(args);
+    if (action === 'batch') return batch(args);
     if (action === 'apps') return apps();
     if (action === 'launch_app') return launchApp(args);
     if (action === 'focus_app') return focusApp(args);

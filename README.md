@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="0 npm install" src="https://img.shields.io/badge/deps-0%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 20/20" src="https://img.shields.io/badge/tests-20%2F20-10b981?style=flat" />
+  <img alt="Tests 28/28" src="https://img.shields.io/badge/tests-28%2F28-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -38,10 +38,11 @@
 
 ### 方式一：双击安装原生 Mac App（推荐）
 
-直接前往 **[GitHub Releases 下载 `MacCommander-1.0.0-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
+直接前往 **[GitHub Releases 下载 `MacCommander-1.1.0-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
 
 - **内置 Node 22**，零环境依赖，无需自己装 Node / Homebrew。
 - **开箱自带全部 18 个工具**（含原生截图、键鼠、AX 桌面自动化与菜单栏 Logo），不再缺少桌面辅助程序。
+- **v1.1.0 内置常驻桌面引擎**：`ScreenCaptureKit` 高速截屏（macOS 14+，低版本自动回退）、UTF-16 安全分块输入（根治 `mac_type` 20 字符截断）、`drag` / `batch` 多步连发、全局双击 `Esc` 急停、用户鼠标礼让与光标自动归位。
 - **可视化权限引导 + 目录白名单 + 一键复制启动命令 / 一键写入 Claude Desktop**。
 - 首次打开若 macOS 提示「无法验证开发者」（当前为免费 ad-hoc 签名版），可在 **系统设置 → 隐私与安全性** 点击 **仍要打开**，或在终端执行一次 `xattr -cr /Applications/MacCommander.app`。
 - 开发者也可随时从源码本地构建：`bash scripts/build-dmg.sh`。
@@ -105,7 +106,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ```yaml
 name: MacCommander
-version: "1.0.0"
+version: "1.1.0"
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
   - Turn Gemini / ChatGPT / Claude web & chat AI into a full-machine
@@ -133,8 +134,10 @@ safety_guarantees:
   - Per-path write lock, expectedSha256 optimistic lock, atomic backup
   - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
   - At-most-once remote delivery & crash recovery (ws-client-state.json)
+  - Built-in native desktop daemon (ScreenCaptureKit, UTF-16 chunked typing, drag/batch, double-Esc killswitch, mouse yield & cursor restore)
+  - Chrome V2.1 guards ((tabId, ver) lock, expectedLabel, loop_breaker, hover visibleDelta)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
-tests: "npm test (20/20 passing)"
+tests: "npm test (28/28 passing)"
 ```
 
 ---
@@ -157,17 +160,17 @@ tests: "npm test (20/20 passing)"
 
 | 工具名 | 依赖 / 说明 |
 | :--- | :--- |
-| `mac_browser` | Headless / CDP Chrome 自动化（基于内置 `ws@8.22.0`） |
+| `mac_browser` | Headless / CDP Chrome 自动化（基于内置 `ws@8.22.0`），内置 V2.1 `(tabId, ver)` 版本锁、`expectedLabel` 校验、`loop_breaker` 死循环熔断与 `hover` `visibleDelta` |
 | `mac_blender` | 通过 `private-mcp-blender-bridge.py` 连接运行中的 Blender |
 | `mac_code` | 代码符号导航与编辑（`.py` 使用 Python `ast`；其他语言采用正则与括号匹配，复杂 JS/TS/Swift 建议配合复核） |
 | `mac_llm` | 可选调用 `llm-providers.json` 配置的 OpenAI 兼容网关（默认关闭/为空） |
-| `mac_desktop`、`mac_screenshot`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll` | 原生 macOS 桌面控制，需编译 `vendor/ax-action` 和/或提供可选 `Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop`，并授予“辅助功能”与“屏幕录制”权限 |
+| `mac_desktop`、`mac_screenshot`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll` | 原生 macOS 桌面控制：`MacCommander.app` 内置常驻守护引擎（缺失时自动回退 CLI / `vendor/ax-action`），支持 `ScreenCaptureKit` 截屏、UTF-16 安全分块输入、`drag` / `batch` 连发、全局双击 `Esc` 急停、用户鼠标礼让与光标归位；需授予“辅助功能”与“屏幕录制”权限 |
 
 ---
 
 ## 手动部署与客户端配置
 
-如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**20/20** 测试约 1–2 秒跑完）。
+如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**28/28** 测试约 1–2 秒跑完）。
 
 ### 添加到 Gemini / ChatGPT / Claude 本地 MCP
 

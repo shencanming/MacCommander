@@ -2,82 +2,137 @@ import AppKit
 import ApplicationServices
 import Foundation
 import ImageIO
+import ScreenCaptureKit
+import UniformTypeIdentifiers
 
 enum DesktopHelper {
     static let supportedModes: Set<String> = [
         "permissions", "status", "windows", "ui_tree",
-        "screen", "type", "key", "click", "move", "scroll"
+        "screen", "type", "key", "click", "move", "scroll",
+        "drag", "batch"
     ]
+
+    static func utf16Chunks(_ text: String, maxUnits: Int = 16) -> [[UniChar]] {
+        let limit = max(1, maxUnits)
+        let units = Array(text.utf16)
+        guard !units.isEmpty else { return [] }
+        var chunks: [[UniChar]] = []
+        var idx = 0
+        while idx < units.count {
+            var end = min(idx + limit, units.count)
+            // Never split a UTF-16 surrogate pair across two CGEvent calls
+            if end < units.count {
+                let last = units[end - 1]
+                if last >= 0xD800 && last <= 0xDBFF {
+                    if end - idx > 1 {
+                        end -= 1
+                    } else {
+                        end += 1
+                    }
+                }
+            }
+            chunks.append(Array(units[idx..<end]))
+            idx = end
+        }
+        return chunks
+    }
 
     static func run(arguments: [String]) -> Never {
         let mode = arguments.count > 1 ? arguments[1] : "permissions"
         let argData = Data((arguments.count > 2 ? arguments[2] : "{}").utf8)
         let args = (try? JSONSerialization.jsonObject(with: argData)) as? [String: Any] ?? [:]
+        do {
+            let result = try execute(mode: mode, args: args, runtime: nil)
+            try output(result)
+            exit(0)
+        } catch {
+            fail(error.localizedDescription)
+        }
+    }
+
+    static func execute(mode: String, args: [String: Any], runtime: NativeDesktopRuntime?) throws -> [String: Any] {
         let trusted = AXIsProcessTrusted()
         let recording = CGPreflightScreenCaptureAccess()
 
-        do {
-            if mode == "permissions" {
+        if mode == "permissions" {
+            DispatchQueue.main.sync {
                 _ = NSApplication.shared
                 let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
                 _ = AXIsProcessTrustedWithOptions(options)
                 _ = CGRequestScreenCaptureAccess()
-                try output([
-                    "accessibility": AXIsProcessTrusted(),
-                    "screenRecording": CGPreflightScreenCaptureAccess()
-                ])
-                exit(0)
+            }
+            return [
+                "accessibility": AXIsProcessTrusted(),
+                "screenRecording": CGPreflightScreenCaptureAccess()
+            ]
+        }
+
+        if mode == "status" {
+            var payload: [String: Any] = [
+                "accessibility": trusted,
+                "screenRecording": recording,
+                "displays": displays().enumerated().map { index, id -> [String: Any] in
+                    let r = CGDisplayBounds(id)
+                    return [
+                        "display": index + 1,
+                        "id": id,
+                        "x": r.origin.x,
+                        "y": r.origin.y,
+                        "widthPoints": r.width,
+                        "heightPoints": r.height,
+                        "pixelWidth": CGDisplayPixelsWide(id),
+                        "pixelHeight": CGDisplayPixelsHigh(id)
+                    ]
+                }
+            ]
+            if let runtime {
+                for (k, v) in runtime.statusSummary() {
+                    payload[k] = v
+                }
+            }
+            return payload
+        }
+
+        if mode == "windows" {
+            let records = windowRecords()
+            return ["count": records.count, "windows": records.map { $0.json }]
+        }
+
+        if mode == "ui_tree" {
+            guard trusted else {
+                throw NativeDesktopError.message("Accessibility permission is required for MacCommander. Grant it in System Settings > Privacy & Security > Accessibility.")
+            }
+            return try accessibilityTree(args, records: windowRecords())
+        }
+
+        if mode == "screen" {
+            guard recording else {
+                throw NativeDesktopError.message("Screen Recording permission is required for MacCommander. Grant it in System Settings > Privacy & Security > Screen Recording.")
+            }
+            guard let file = args["file"] as? String, !file.isEmpty else {
+                throw NativeDesktopError.message("Invalid output path.")
+            }
+            let records = windowRecords()
+            let selected = selectedWindow(args, from: records)
+            let all = displays()
+            let index = (intValue(args["display"]) ?? 1) - 1
+            guard selected != nil || (index >= 0 && index < all.count) else {
+                throw NativeDesktopError.message("Invalid display or output path.")
             }
 
-            if mode == "status" {
-                try output([
-                    "accessibility": trusted,
-                    "screenRecording": recording,
-                    "displays": displays().enumerated().map { index, id -> [String: Any] in
-                        let r = CGDisplayBounds(id)
-                        return [
-                            "display": index + 1,
-                            "id": id,
-                            "x": r.origin.x,
-                            "y": r.origin.y,
-                            "widthPoints": r.width,
-                            "heightPoints": r.height,
-                            "pixelWidth": CGDisplayPixelsWide(id),
-                            "pixelHeight": CGDisplayPixelsHigh(id)
-                        ]
-                    }
-                ])
-                exit(0)
-            }
+            var captureBackend = "screencapturekit"
+            var imageWidth: Double = 0
+            var imageHeight: Double = 0
 
-            if mode == "windows" {
-                let records = windowRecords()
-                try output(["count": records.count, "windows": records.map { $0.json }])
-                exit(0)
-            }
-
-            if mode == "ui_tree" {
-                guard trusted else {
-                    fail("Accessibility permission is required for MacCommander. Grant it in System Settings > Privacy & Security > Accessibility.")
-                }
-                try output(accessibilityTree(args, records: windowRecords()))
-                exit(0)
-            }
-
-            if mode == "screen" {
-                guard recording else {
-                    fail("Screen Recording permission is required for MacCommander. Grant it in System Settings > Privacy & Security > Screen Recording.")
-                }
-                guard let file = args["file"] as? String else {
-                    fail("Invalid output path.")
-                }
-                let records = windowRecords()
-                let selected = selectedWindow(args, from: records)
-                let all = displays()
-                let index = (intValue(args["display"]) ?? 1) - 1
-                guard selected != nil || (index >= 0 && index < all.count) else {
-                    fail("Invalid display or output path.")
-                }
+            if let sck = captureWithScreenCaptureKit(
+                selected: selected,
+                displayID: selected == nil ? all[index] : nil,
+                file: file
+            ) {
+                imageWidth = sck.imageWidth
+                imageHeight = sck.imageHeight
+            } else {
+                captureBackend = "screencapture"
                 let task = Process()
                 task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
                 task.arguments = selected == nil
@@ -88,150 +143,429 @@ enum DesktopHelper {
                 guard task.terminationStatus == 0,
                       let image = CGImageSourceCreateWithURL(URL(fileURLWithPath: file) as CFURL, nil),
                       let properties = CGImageSourceCopyPropertiesAtIndex(image, 0, nil) as? [String: Any] else {
-                    fail("Screen capture failed.")
+                    throw NativeDesktopError.message("Screen capture failed.")
                 }
-                let imageWidth = doubleValue(properties[kCGImagePropertyPixelWidth as String]) ?? 0
-                let imageHeight = doubleValue(properties[kCGImagePropertyPixelHeight as String]) ?? 0
-                if let selected {
-                    let r = selected.bounds
-                    let scaleX = r.width > 0 ? imageWidth / r.width : 1
-                    let scaleY = r.height > 0 ? imageHeight / r.height : 1
-                    try output([
-                        "mode": "window",
-                        "window": selected.json,
-                        "boundsPoints": ["x": r.origin.x, "y": r.origin.y, "width": r.width, "height": r.height],
-                        "imageWidth": imageWidth,
-                        "imageHeight": imageHeight,
-                        "scaleX": scaleX,
-                        "scaleY": scaleY,
-                        "coordinateUnit": "global macOS points",
-                        "coordinateMapping": "globalX = boundsPoints.x + imageX / scaleX; globalY = boundsPoints.y + imageY / scaleY"
-                    ])
-                    exit(0)
-                }
-                let r = CGDisplayBounds(all[index])
-                try output([
-                    "mode": "display",
-                    "display": index + 1,
+                imageWidth = doubleValue(properties[kCGImagePropertyPixelWidth as String]) ?? 0
+                imageHeight = doubleValue(properties[kCGImagePropertyPixelHeight as String]) ?? 0
+            }
+
+            if let selected {
+                let r = selected.bounds
+                let scaleX = r.width > 0 ? imageWidth / r.width : 1
+                let scaleY = r.height > 0 ? imageHeight / r.height : 1
+                return [
+                    "mode": "window",
+                    "captureBackend": captureBackend,
+                    "window": selected.json,
                     "boundsPoints": ["x": r.origin.x, "y": r.origin.y, "width": r.width, "height": r.height],
                     "imageWidth": imageWidth,
                     "imageHeight": imageHeight,
-                    "coordinateUnit": "global macOS points"
-                ])
-                exit(0)
+                    "scaleX": scaleX,
+                    "scaleY": scaleY,
+                    "coordinateUnit": "global macOS points",
+                    "coordinateMapping": "globalX = boundsPoints.x + imageX / scaleX; globalY = boundsPoints.y + imageY / scaleY"
+                ]
             }
+            let r = CGDisplayBounds(all[index])
+            return [
+                "mode": "display",
+                "captureBackend": captureBackend,
+                "display": index + 1,
+                "boundsPoints": ["x": r.origin.x, "y": r.origin.y, "width": r.width, "height": r.height],
+                "imageWidth": imageWidth,
+                "imageHeight": imageHeight,
+                "coordinateUnit": "global macOS points"
+            ]
+        }
 
+        if mode == "batch" {
             guard trusted else {
-                fail("Accessibility permission is required for MacCommander. Grant it in System Settings > Privacy & Security > Accessibility.")
+                throw NativeDesktopError.message("Accessibility permission is required for MacCommander. Grant it in System Settings > Privacy & Security > Accessibility.")
             }
-
-            let source = CGEventSource(stateID: .hidSystemState)
-            func postKey(_ key: CGKeyCode, _ down: Bool, _ flags: CGEventFlags = []) {
-                guard let e = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else { return }
-                e.flags = flags
-                e.post(tap: .cghidEventTap)
+            guard let steps = args["steps"] as? [[String: Any]], !steps.isEmpty, steps.count <= 24 else {
+                throw NativeDesktopError.message("batch requires 1..24 step objects.")
             }
-
-            if mode == "type" {
-                guard let text = args["text"] as? String, text.utf16.count <= 8192 else {
-                    fail("Invalid text.")
+            let stopOnError = boolValue(args["stopOnError"]) ?? true
+            let allowedActions: Set<String> = ["click", "move", "drag", "scroll", "type", "key", "sleep"]
+            var results: [[String: Any]] = []
+            var failedCount = 0
+            for (idx, step) in steps.enumerated() {
+                try runtime?.checkKillswitch()
+                guard let action = step["action"] as? String, allowedActions.contains(action) else {
+                    let msg = "Unsupported batch step action at index \(idx)."
+                    if stopOnError { throw NativeDesktopError.message(msg) }
+                    failedCount += 1
+                    results.append(["index": idx, "ok": false, "error": msg])
+                    continue
                 }
-                let chars = Array(text.utf16)
+                if action == "sleep" {
+                    let ms = min(max(intValue(step["ms"]) ?? 100, 10), 5000)
+                    var remaining = ms
+                    while remaining > 0 {
+                        try runtime?.checkKillswitch()
+                        let slice = min(remaining, 50)
+                        usleep(useconds_t(slice * 1000))
+                        remaining -= slice
+                    }
+                    results.append(["index": idx, "action": "sleep", "ok": true, "ms": ms])
+                    continue
+                }
+                do {
+                    var stepResult = try execute(mode: action, args: step, runtime: runtime)
+                    stepResult["index"] = idx
+                    stepResult["action"] = action
+                    results.append(stepResult)
+                } catch {
+                    // Always abort batch immediately if user triggered double-Esc killswitch
+                    try runtime?.checkKillswitch()
+                    if error.localizedDescription.hasPrefix("HALTED_BY_USER") {
+                        throw error
+                    }
+                    if stopOnError {
+                        throw NativeDesktopError.message("Batch step \(idx) (\(action)) failed: \(error.localizedDescription)")
+                    }
+                    failedCount += 1
+                    results.append(["index": idx, "action": action, "ok": false, "error": error.localizedDescription])
+                }
+            }
+            return [
+                "ok": true,
+                "allOk": failedCount == 0,
+                "failedCount": failedCount,
+                "completed": results.count,
+                "total": steps.count,
+                "results": results
+            ]
+        }
+
+        guard trusted else {
+            throw NativeDesktopError.message("Accessibility permission is required for MacCommander. Grant it in System Settings > Privacy & Security > Accessibility.")
+        }
+
+        try runtime?.checkKillswitch()
+
+        let source = CGEventSource(stateID: .hidSystemState)
+        func postKey(_ key: CGKeyCode, _ down: Bool, _ flags: CGEventFlags = []) {
+            guard let e = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else { return }
+            e.flags = flags
+            e.post(tap: .cghidEventTap)
+        }
+
+        if mode == "type" {
+            guard let text = args["text"] as? String, text.utf16.count <= 8192 else {
+                throw NativeDesktopError.message("Invalid text.")
+            }
+            let chunks = utf16Chunks(text, maxUnits: 16)
+            for (index, chunk) in chunks.enumerated() {
+                try runtime?.checkKillswitch()
                 for down in [true, false] {
                     guard let e = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down) else {
-                        fail("Keyboard event failed.")
+                        throw NativeDesktopError.message("Keyboard event failed.")
                     }
-                    chars.withUnsafeBufferPointer {
-                        e.keyboardSetUnicodeString(stringLength: chars.count, unicodeString: $0.baseAddress)
+                    chunk.withUnsafeBufferPointer {
+                        e.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: $0.baseAddress)
                     }
                     e.post(tap: .cghidEventTap)
                 }
-            } else if mode == "key" {
-                guard let keys = args["keys"] as? [String], !keys.isEmpty else {
-                    fail("Expected key names.")
+                if index + 1 < chunks.count {
+                    usleep(6_000)
                 }
-                let codes: [String: CGKeyCode] = [
-                    "A": 0, "S": 1, "D": 2, "F": 3, "H": 4, "G": 5, "Z": 6, "X": 7, "C": 8, "V": 9,
-                    "B": 11, "Q": 12, "W": 13, "E": 14, "R": 15, "Y": 16, "T": 17, "1": 18, "2": 19,
-                    "3": 20, "4": 21, "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28,
-                    "0": 29, "]": 30, "O": 31, "U": 32, "[": 33, "I": 34, "P": 35, "RETURN": 36,
-                    "ENTER": 36, "L": 37, "J": 38, "'": 39, "K": 40, ";": 41, "\\": 42, ",": 43,
-                    "/": 44, "N": 45, "M": 46, ".": 47, "TAB": 48, "SPACE": 49, "`": 50,
-                    "BACKSPACE": 51, "ESC": 53, "ESCAPE": 53, "DELETE": 117, "LEFT": 123,
-                    "RIGHT": 124, "DOWN": 125, "UP": 126, "HOME": 115, "END": 119, "PAGEUP": 116,
-                    "PAGEDOWN": 121, "F1": 122, "F2": 120, "F3": 99, "F4": 118, "F5": 96,
-                    "F6": 97, "F7": 98, "F8": 100, "F9": 101, "F10": 109, "F11": 103, "F12": 111
-                ]
-                let mods: [String: CGEventFlags] = [
-                    "CMD": .maskCommand, "COMMAND": .maskCommand, "SUPER": .maskCommand,
-                    "CTRL": .maskControl, "CONTROL": .maskControl,
-                    "ALT": .maskAlternate, "OPTION": .maskAlternate,
-                    "SHIFT": .maskShift
-                ]
-                var flags: CGEventFlags = []
-                var normal: [CGKeyCode] = []
-                for k in keys {
-                    if let f = mods[k.uppercased()] {
-                        flags.insert(f)
-                    } else if let c = codes[k.uppercased()] {
-                        normal.append(c)
-                    } else {
-                        fail("Unsupported key: " + k)
-                    }
-                }
-                guard normal.count == 1 else {
-                    fail("Specify one key with optional modifiers.")
-                }
-                postKey(normal[0], true, flags)
-                postKey(normal[0], false, flags)
-            } else if mode == "click" || mode == "move" {
-                guard let x = args["x"] as? Double, let y = args["y"] as? Double, x.isFinite, y.isFinite else {
-                    fail("Invalid coordinates.")
-                }
-                let p = CGPoint(x: x, y: y)
-                guard displays().contains(where: { CGDisplayBounds($0).contains(p) }) else {
-                    fail("Point is outside active displays.")
-                }
-                CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
-                if mode == "click" {
-                    let right = (args["button"] as? String) == "right"
-                    let count = min(max(args["count"] as? Int ?? 1, 1), 2)
-                    for i in 1...count {
-                        for down in [true, false] {
-                            let type: CGEventType = right
-                                ? (down ? .rightMouseDown : .rightMouseUp)
-                                : (down ? .leftMouseDown : .leftMouseUp)
-                            let e = CGEvent(
-                                mouseEventSource: source,
-                                mouseType: type,
-                                mouseCursorPosition: p,
-                                mouseButton: right ? .right : .left
-                            )
-                            e?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
-                            e?.post(tap: .cghidEventTap)
-                        }
-                    }
-                }
-            } else if mode == "scroll" {
-                let dx = min(max(args["dx"] as? Int ?? 0, -4000), 4000)
-                let dy = min(max(args["dy"] as? Int ?? 0, -4000), 4000)
-                CGEvent(
-                    scrollWheelEvent2Source: source,
-                    units: .pixel,
-                    wheelCount: 2,
-                    wheel1: Int32(dy),
-                    wheel2: Int32(dx),
-                    wheel3: 0
-                )?.post(tap: .cghidEventTap)
-            } else {
-                fail("Unknown desktop operation.")
             }
-
-            try output(["ok": true])
-            exit(0)
-        } catch {
-            fail(error.localizedDescription)
+            return ["ok": true, "utf16Units": text.utf16.count, "chunks": chunks.count]
         }
+
+        if mode == "key" {
+            guard let keys = args["keys"] as? [String], !keys.isEmpty else {
+                throw NativeDesktopError.message("Expected key names.")
+            }
+            let codes: [String: CGKeyCode] = [
+                "A": 0, "S": 1, "D": 2, "F": 3, "H": 4, "G": 5, "Z": 6, "X": 7, "C": 8, "V": 9,
+                "B": 11, "Q": 12, "W": 13, "E": 14, "R": 15, "Y": 16, "T": 17, "1": 18, "2": 19,
+                "3": 20, "4": 21, "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28,
+                "0": 29, "]": 30, "O": 31, "U": 32, "[": 33, "I": 34, "P": 35, "RETURN": 36,
+                "ENTER": 36, "L": 37, "J": 38, "'": 39, "K": 40, ";": 41, "\\": 42, ",": 43,
+                "/": 44, "N": 45, "M": 46, ".": 47, "TAB": 48, "SPACE": 49, "`": 50,
+                "BACKSPACE": 51, "ESC": 53, "ESCAPE": 53, "DELETE": 117, "LEFT": 123,
+                "RIGHT": 124, "DOWN": 125, "UP": 126, "HOME": 115, "END": 119, "PAGEUP": 116,
+                "PAGEDOWN": 121, "F1": 122, "F2": 120, "F3": 99, "F4": 118, "F5": 96,
+                "F6": 97, "F7": 98, "F8": 100, "F9": 101, "F10": 109, "F11": 103, "F12": 111
+            ]
+            let mods: [String: CGEventFlags] = [
+                "CMD": .maskCommand, "COMMAND": .maskCommand, "SUPER": .maskCommand,
+                "CTRL": .maskControl, "CONTROL": .maskControl,
+                "ALT": .maskAlternate, "OPTION": .maskAlternate,
+                "SHIFT": .maskShift
+            ]
+            var flags: CGEventFlags = []
+            var normal: [CGKeyCode] = []
+            for k in keys {
+                if let f = mods[k.uppercased()] {
+                    flags.insert(f)
+                } else if let c = codes[k.uppercased()] {
+                    normal.append(c)
+                } else {
+                    throw NativeDesktopError.message("Unsupported key: " + k)
+                }
+            }
+            guard normal.count == 1 else {
+                throw NativeDesktopError.message("Specify one key with optional modifiers.")
+            }
+            postKey(normal[0], true, flags)
+            postKey(normal[0], false, flags)
+            return ["ok": true]
+        }
+
+        if mode == "click" || mode == "move" {
+            guard let x = doubleValue(args["x"]), let y = doubleValue(args["y"]), x.isFinite, y.isFinite else {
+                throw NativeDesktopError.message("Invalid coordinates.")
+            }
+            let p = CGPoint(x: x, y: y)
+            guard displays().contains(where: { CGDisplayBounds($0).contains(p) }) else {
+                throw NativeDesktopError.message("Point is outside active displays.")
+            }
+            if mode == "click" {
+                let yieldToUser = boolValue(args["yieldToUser"]) ?? true
+                let restoreCursor = boolValue(args["restoreCursor"]) ?? true
+                if yieldToUser {
+                    try runtime?.waitForUserMouseIdle()
+                }
+                let prevPos = CGEvent(source: nil)?.location
+                let actionStart = ProcessInfo.processInfo.systemUptime
+                runtime?.markSelfMouseInjection(durationSec: 0.25)
+                CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+                let right = (args["button"] as? String) == "right"
+                let count = min(max(intValue(args["count"]) ?? 1, 1), 2)
+                for i in 1...count {
+                    for down in [true, false] {
+                        let type: CGEventType = right
+                            ? (down ? .rightMouseDown : .rightMouseUp)
+                            : (down ? .leftMouseDown : .leftMouseUp)
+                        let e = CGEvent(
+                            mouseEventSource: source,
+                            mouseType: type,
+                            mouseCursorPosition: p,
+                            mouseButton: right ? .right : .left
+                        )
+                        e?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+                        runtime?.markSelfMouseInjection(durationSec: 0.15)
+                        e?.post(tap: .cghidEventTap)
+                    }
+                }
+                var cursorRestored = false
+                if restoreCursor, let prevPos, runtime?.didUserMoveMouse(since: actionStart) != true {
+                    usleep(20_000)
+                    if runtime?.didUserMoveMouse(since: actionStart) != true {
+                        runtime?.markSelfMouseInjection(durationSec: 0.15)
+                        CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: prevPos, mouseButton: .left)?.post(tap: .cghidEventTap)
+                        cursorRestored = true
+                    }
+                }
+                return ["ok": true, "cursorRestored": cursorRestored]
+            } else {
+                runtime?.markSelfMouseInjection(durationSec: 0.15)
+                CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+                return ["ok": true]
+            }
+        }
+
+        if mode == "drag" {
+            guard let fromX = doubleValue(args["fromX"]),
+                  let fromY = doubleValue(args["fromY"]),
+                  let toX = doubleValue(args["toX"]),
+                  let toY = doubleValue(args["toY"]),
+                  fromX.isFinite, fromY.isFinite, toX.isFinite, toY.isFinite else {
+                throw NativeDesktopError.message("drag requires finite fromX, fromY, toX, toY coordinates.")
+            }
+            let fromPt = CGPoint(x: fromX, y: fromY)
+            let toPt = CGPoint(x: toX, y: toY)
+            let active = displays()
+            guard active.contains(where: { CGDisplayBounds($0).contains(fromPt) }),
+                  active.contains(where: { CGDisplayBounds($0).contains(toPt) }) else {
+                throw NativeDesktopError.message("Drag endpoints must lie within active displays.")
+            }
+            let right = (args["button"] as? String) == "right"
+            let steps = min(max(intValue(args["dragSteps"]) ?? intValue(args["steps"]) ?? 12, 4), 40)
+            let durationMs = min(max(intValue(args["durationMs"]) ?? 180, 40), 2000)
+            let restoreCursor = boolValue(args["restoreCursor"]) ?? true
+            let yieldToUser = boolValue(args["yieldToUser"]) ?? true
+            if yieldToUser {
+                try runtime?.waitForUserMouseIdle()
+            }
+            let prevPos = CGEvent(source: nil)?.location
+            let actionStart = ProcessInfo.processInfo.systemUptime
+            let downType: CGEventType = right ? .rightMouseDown : .leftMouseDown
+            let dragType: CGEventType = right ? .rightMouseDragged : .leftMouseDragged
+            let upType: CGEventType = right ? .rightMouseUp : .leftMouseUp
+            let mouseBtn: CGMouseButton = right ? .right : .left
+            let stepDelayUs = useconds_t(max(4_000, (durationMs * 1000) / steps))
+
+            runtime?.markSelfMouseInjection(durationSec: 0.2)
+            CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: fromPt, mouseButton: .left)?.post(tap: .cghidEventTap)
+            usleep(12_000)
+            runtime?.markSelfMouseInjection(durationSec: 0.2)
+            CGEvent(mouseEventSource: source, mouseType: downType, mouseCursorPosition: fromPt, mouseButton: mouseBtn)?.post(tap: .cghidEventTap)
+            usleep(18_000)
+
+            var lastPt = fromPt
+            var didRelease = false
+            defer {
+                if !didRelease {
+                    runtime?.markSelfMouseInjection(durationSec: 0.15)
+                    CGEvent(mouseEventSource: source, mouseType: upType, mouseCursorPosition: lastPt, mouseButton: mouseBtn)?.post(tap: .cghidEventTap)
+                }
+            }
+            for step in 1...steps {
+                try runtime?.checkKillswitch()
+                let t = Double(step) / Double(steps)
+                let pt = CGPoint(x: fromPt.x + (toPt.x - fromPt.x) * t, y: fromPt.y + (toPt.y - fromPt.y) * t)
+                lastPt = pt
+                runtime?.markSelfMouseInjection(durationSec: 0.15)
+                CGEvent(mouseEventSource: source, mouseType: dragType, mouseCursorPosition: pt, mouseButton: mouseBtn)?.post(tap: .cghidEventTap)
+                usleep(stepDelayUs)
+            }
+            runtime?.markSelfMouseInjection(durationSec: 0.15)
+            CGEvent(mouseEventSource: source, mouseType: upType, mouseCursorPosition: lastPt, mouseButton: mouseBtn)?.post(tap: .cghidEventTap)
+            didRelease = true
+
+            var cursorRestored = false
+            if restoreCursor, let prevPos, runtime?.didUserMoveMouse(since: actionStart) != true {
+                usleep(20_000)
+                if runtime?.didUserMoveMouse(since: actionStart) != true {
+                    runtime?.markSelfMouseInjection(durationSec: 0.15)
+                    CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: prevPos, mouseButton: .left)?.post(tap: .cghidEventTap)
+                    cursorRestored = true
+                }
+            }
+            return [
+                "ok": true,
+                "from": ["x": fromX, "y": fromY],
+                "to": ["x": toX, "y": toY],
+                "steps": steps,
+                "cursorRestored": cursorRestored
+            ]
+        }
+
+        if mode == "scroll" {
+            let dx = min(max(intValue(args["dx"]) ?? 0, -4000), 4000)
+            let dy = min(max(intValue(args["dy"]) ?? 0, -4000), 4000)
+            CGEvent(
+                scrollWheelEvent2Source: source,
+                units: .pixel,
+                wheelCount: 2,
+                wheel1: Int32(dy),
+                wheel2: Int32(dx),
+                wheel3: 0
+            )?.post(tap: .cghidEventTap)
+            return ["ok": true]
+        }
+
+        throw NativeDesktopError.message("Unknown desktop operation.")
+    }
+
+    private final class CaptureBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var image: CGImage?
+        func set(_ img: CGImage?) {
+            lock.lock()
+            image = img
+            lock.unlock()
+        }
+        func get() -> CGImage? {
+            lock.lock()
+            defer { lock.unlock() }
+            return image
+        }
+    }
+
+    private static func displayPixelDimensions(_ id: CGDirectDisplayID) -> (width: Int, height: Int) {
+        if let mode = CGDisplayCopyDisplayMode(id) {
+            return (max(1, mode.pixelWidth), max(1, mode.pixelHeight))
+        }
+        return (max(1, Int(CGDisplayPixelsWide(id))), max(1, Int(CGDisplayPixelsHigh(id))))
+    }
+
+    private static func backingScaleFactor(forWindowBounds bounds: CGRect) -> CGFloat {
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let all = displays()
+        for id in all {
+            let rect = CGDisplayBounds(id)
+            if rect.contains(center), rect.width > 0 {
+                let px = displayPixelDimensions(id)
+                let scale = CGFloat(px.width) / rect.width
+                if scale.isFinite && scale >= 1.0 { return scale }
+            }
+        }
+        let mainId = CGMainDisplayID()
+        let mainRect = CGDisplayBounds(mainId)
+        if mainRect.width > 0 {
+            let px = displayPixelDimensions(mainId)
+            let scale = CGFloat(px.width) / mainRect.width
+            if scale.isFinite && scale >= 1.0 { return scale }
+        }
+        return 2.0
+    }
+
+    private static func captureWithScreenCaptureKit(
+        selected: WindowRecord?,
+        displayID: CGDirectDisplayID?,
+        file: String
+    ) -> (imageWidth: Double, imageHeight: Double)? {
+        guard #available(macOS 14.0, *) else { return nil }
+        let sem = DispatchSemaphore(value: 0)
+        let box = CaptureBox()
+        let targetWindowID = selected?.id
+        let targetWindowBounds = selected?.bounds
+        let targetDisplayID = displayID
+        let scale = targetWindowBounds.map { backingScaleFactor(forWindowBounds: $0) } ?? 2.0
+
+        Task.detached {
+            defer { sem.signal() }
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                let cfg = SCStreamConfiguration()
+                cfg.showsCursor = false
+
+                let filter: SCContentFilter
+                if let winID = targetWindowID {
+                    guard let scWin = content.windows.first(where: { $0.windowID == winID }) else { return }
+                    filter = SCContentFilter(desktopIndependentWindow: scWin)
+                    cfg.ignoreShadowsSingleWindow = true
+                    if let b = targetWindowBounds, b.width > 0, b.height > 0 {
+                        cfg.width = max(1, Int((b.width * scale).rounded()))
+                        cfg.height = max(1, Int((b.height * scale).rounded()))
+                    }
+                } else if let dID = targetDisplayID {
+                    guard let scDisplay = content.displays.first(where: { $0.displayID == dID }) else { return }
+                    filter = SCContentFilter(display: scDisplay, excludingWindows: [])
+                    let px = displayPixelDimensions(dID)
+                    cfg.width = px.width
+                    cfg.height = px.height
+                } else {
+                    return
+                }
+                let img = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg)
+                box.set(img)
+            } catch {
+                box.set(nil)
+            }
+        }
+        let waitRes = sem.wait(timeout: .now() + 8.0)
+        guard waitRes == .success, let image = box.get() else { return nil }
+        guard let dest = CGImageDestinationCreateWithURL(
+            URL(fileURLWithPath: file) as CFURL,
+            UTType.png.identifier as CFString,
+            1,
+            nil
+        ) else { return nil }
+        CGImageDestinationAddImage(dest, image, nil)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return (Double(image.width), Double(image.height))
+    }
+
+    private static func boolValue(_ value: Any?) -> Bool? {
+        if let b = value as? Bool { return b }
+        if let n = value as? NSNumber { return n.boolValue }
+        return nil
     }
 
     private static func output(_ value: Any) throws {
@@ -351,6 +685,9 @@ enum DesktopHelper {
         let pid = intValue(args["pid"]).map { pid_t($0) }
         let app = stringValue(args["app"]) ?? ""
         let title = stringValue(args["windowTitle"]) ?? ""
+        if pid == nil && app.isEmpty && title.isEmpty {
+            return nil
+        }
         return records.first { record in
             (pid == nil || record.ownerPID == pid!) &&
             (app.isEmpty || matchesApp(record, app)) &&
@@ -404,7 +741,7 @@ enum DesktopHelper {
         containsInsensitive(app.executableURL?.lastPathComponent ?? "", selector)
     }
 
-    private static func targetApplication(_ args: [String: Any], records: [WindowRecord]) -> (NSRunningApplication, WindowRecord?) {
+    private static func targetApplication(_ args: [String: Any], records: [WindowRecord]) throws -> (NSRunningApplication, WindowRecord?) {
         if let pid = intValue(args["pid"]), let app = NSRunningApplication(processIdentifier: pid_t(pid)) {
             return (app, records.first { $0.ownerPID == pid_t(pid) })
         }
@@ -413,23 +750,23 @@ enum DesktopHelper {
             return (app, selected)
         }
         if intValue(args["windowId"]) != nil || stringValue(args["windowTitle"]) != nil {
-            fail("No visible window matched the requested selector.")
+            throw NativeDesktopError.message("No visible window matched the requested selector.")
         }
         let selector = stringValue(args["app"]) ?? ""
         if !selector.isEmpty {
             guard let app = NSWorkspace.shared.runningApplications.first(where: { appMatches($0, selector) }) else {
-                fail("No running application matched: " + selector)
+                throw NativeDesktopError.message("No running application matched: " + selector)
             }
             return (app, records.first { $0.ownerPID == app.processIdentifier })
         }
         guard let app = NSWorkspace.shared.frontmostApplication else {
-            fail("No frontmost application is available.")
+            throw NativeDesktopError.message("No frontmost application is available.")
         }
         return (app, records.first { $0.ownerPID == app.processIdentifier })
     }
 
-    private static func accessibilityTree(_ args: [String: Any], records: [WindowRecord]) -> [String: Any] {
-        let target = targetApplication(args, records: records)
+    private static func accessibilityTree(_ args: [String: Any], records: [WindowRecord]) throws -> [String: Any] {
+        let target = try targetApplication(args, records: records)
         let app = target.0
         let selected = target.1
         let maxDepth = min(max(intValue(args["maxDepth"]) ?? 6, 1), 12)

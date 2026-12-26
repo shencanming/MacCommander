@@ -92,6 +92,8 @@ echo "==> Compiling MacCommander SwiftUI App + DesktopHelper"
 swiftc -O -target "${ARCH}-apple-macosx13.0" \
   -framework SwiftUI -framework AppKit -framework ApplicationServices \
   -framework ImageIO -framework ServiceManagement -framework Security \
+  -framework ScreenCaptureKit -framework UniformTypeIdentifiers \
+  "$REPO_DIR/desktop-app/Sources/NativeDesktopDaemon.swift" \
   "$REPO_DIR/desktop-app/Sources/DesktopHelper.swift" \
   "$REPO_DIR/desktop-app/Sources/Models.swift" \
   "$REPO_DIR/desktop-app/Sources/AppStore.swift" \
@@ -187,7 +189,7 @@ codesign --verify --deep --strict "$APP_DIR"
 echo "    Verify bundled node runs: $("$APP_DIR/Contents/Helpers/node" -v)"
 
 echo "==> Generating Retina HiDPI DMG background (660x420 @1x + 1320x840 @2x TIFF)"
-cat > "$WORK_DIR/dmg-bg.html" <<'EOF'
+cat > "$WORK_DIR/dmg-bg.html" <<EOF
 <!doctype html>
 <html>
 <head>
@@ -236,7 +238,7 @@ cat > "$WORK_DIR/dmg-bg.html" <<'EOF'
       <path d="M 98 10 L 114 22 L 98 34" stroke="#4F46E5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </div>
-  <div class="footer">v1.0.0 · 首次打开若提示未验证开发者，可在系统设置「隐私与安全性」中点击「仍要打开」</div>
+  <div class="footer">v${VERSION} · 首次打开若提示未验证开发者，可在系统设置「隐私与安全性」中点击「仍要打开」</div>
 </body>
 </html>
 EOF

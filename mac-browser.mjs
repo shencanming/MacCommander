@@ -147,12 +147,173 @@ class CdpClient {
   }
 }
 
+const normalizeLabel = value =>
+  String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+const MAX_ACTION_HISTORY = 12;
+
 export function createMacBrowserService({
   dataDir = path.join(os.homedir(), 'Library/Application Support/Private MCP'),
-  chromePath = process.env.PRIVATE_MCP_CHROME_PATH || DEFAULT_CHROME
+  chromePath = process.env.PRIVATE_MCP_CHROME_PATH || DEFAULT_CHROME,
+  attachRuntime = null
 } = {}) {
   const profileDir = path.join(dataDir, 'browser-profile');
-  let runtime = null;
+  let runtime = attachRuntime || null;
+  if (runtime) {
+    if (!Number.isInteger(runtime.pageVer)) runtime.pageVer = 0;
+    if (!Array.isArray(runtime.actionHistory)) runtime.actionHistory = [];
+    if (!Number.isInteger(runtime.nextRefSeq)) runtime.nextRefSeq = runtime.refs?.size || 0;
+    if (!(runtime.refs instanceof Map)) runtime.refs = new Map();
+  }
+
+  const bumpPageVer = (state, {clearRefs = false, clearHistory = false} = {}) => {
+    state.pageVer = (Number.isInteger(state.pageVer) ? state.pageVer : 0) + 1;
+    if (clearRefs) state.refs.clear();
+    if (clearHistory) state.actionHistory = [];
+  };
+
+  const assertVersionAndLabel = (state, {ref, expectedVer, expectedLabel, liveText} = {}) => {
+    if (expectedVer !== undefined && expectedVer !== null) {
+      const want = Number(expectedVer);
+      if (!Number.isInteger(want) || want !== state.pageVer) {
+        throw Error(`STALE_VER: Page version mismatch (expected ${expectedVer}, current ${state.pageVer}). Call mac_browser snapshot first.`);
+      }
+    }
+    if (ref) {
+      const key = String(ref).trim();
+      const record = state.refs.get(key);
+      if (!record) {
+        throw Error(`Stale or unknown browser ref: ${key}. Call mac_browser snapshot first.`);
+      }
+      if (record.targetId && record.targetId !== state.targetId) {
+        throw Error(`STALE_TAB_REF: Ref ${key} belongs to another tab. Call mac_browser snapshot first.`);
+      }
+    }
+    if (typeof expectedLabel === 'string' && expectedLabel.trim()) {
+      const record = ref ? state.refs.get(String(ref).trim()) : null;
+      const actualRaw = liveText !== undefined && liveText !== null && String(liveText).trim()
+        ? String(liveText)
+        : String(record?.name || '');
+      const wantNorm = normalizeLabel(expectedLabel);
+      const actualNorm = normalizeLabel(actualRaw);
+      if (!actualNorm || (actualNorm !== wantNorm && !actualNorm.includes(wantNorm))) {
+        throw Error(`LABEL_MISMATCH: Target label "${actualRaw.trim()}" does not match expectedLabel "${expectedLabel}". Take a fresh snapshot.`);
+      }
+    }
+  };
+
+  const targetKeyFor = ({ref, selector, key, modifiers, value, label} = {}) => {
+    if (ref) return `ref:${String(ref).trim()}`;
+    if (selector) return `sel:${String(selector).trim()}`;
+    if (key) {
+      const mods = Array.isArray(modifiers) && modifiers.length
+        ? [...new Set(modifiers.map(m => String(m).toUpperCase()))].sort().join('+') + '+'
+        : '';
+      return `key:${mods}${String(key).trim()}`;
+    }
+    if (value !== undefined) return `val:${String(value)}`;
+    if (label !== undefined) return `lbl:${String(label)}`;
+    return 'page';
+  };
+
+  const checkLoopBreaker = (state, {action, targetKey, resetLoopBreaker = false}) => {
+    if (!Array.isArray(state.actionHistory)) state.actionHistory = [];
+    if (resetLoopBreaker === true) {
+      state.actionHistory = targetKey
+        ? state.actionHistory.filter(entry => entry.targetKey !== targetKey)
+        : [];
+      return;
+    }
+    // Count no-progress attempts since the last progressed action (catches both repeated and alternating loops)
+    let sameActionNoProgress = 0;
+    let sameTargetNoProgress = 0;
+    for (let i = state.actionHistory.length - 1; i >= 0; i--) {
+      const entry = state.actionHistory[i];
+      if (entry.progressed !== false) break;
+      if (entry.targetKey === targetKey) {
+        sameTargetNoProgress += 1;
+        if (entry.action === action) sameActionNoProgress += 1;
+      }
+    }
+    if (sameActionNoProgress >= 2) {
+      throw Error(`LOOP_BREAKER: Repeated no-progress "${action}" on "${targetKey}" (2+ attempts with unchanged page state). Take a fresh snapshot or choose a different target.`);
+    }
+    if (sameTargetNoProgress >= 3) {
+      throw Error(`LOOP_BREAKER: Repeated no-progress actions on "${targetKey}" (3+ attempts with unchanged page state). Take a fresh snapshot or try another strategy.`);
+    }
+  };
+
+  const recordActionOutcome = (state, {action, targetKey, beforeSig, afterSig, extraProgressed = false}) => {
+    if (!Array.isArray(state.actionHistory)) state.actionHistory = [];
+    const urlChanged = Boolean(beforeSig && afterSig && beforeSig.url !== afterSig.url);
+    const progressed = extraProgressed || !beforeSig || !afterSig || JSON.stringify(beforeSig) !== JSON.stringify(afterSig);
+    if (urlChanged) {
+      state.actionHistory = [];
+    }
+    state.actionHistory.push({action, targetKey, progressed, at: Date.now()});
+    if (state.actionHistory.length > MAX_ACTION_HISTORY) {
+      state.actionHistory.splice(0, state.actionHistory.length - MAX_ACTION_HISTORY);
+    }
+    return progressed;
+  };
+
+  const captureProgressSignature = async state => {
+    try {
+      return await evaluate(
+        state,
+        `(() => ({
+          url: location.href,
+          title: document.title,
+          bodyLen: String(document.body?.innerText || '').length,
+          scrollY: Math.round(window.scrollY || 0),
+          activeTag: document.activeElement?.tagName || '',
+          interactiveCount: document.querySelectorAll('button,a[href],input,select,textarea,[role="button"],[role="link"],[role="menuitem"],[role="tab"],[contenteditable="true"]').length
+        }))()`
+      );
+    } catch {
+      return null;
+    }
+  };
+
+  const scanVisibleInteractiveScript = `(() => {
+    const clean = v => String(v || '').trim().replace(/\\s+/g, ' ').slice(0, 120);
+    const escape = v => globalThis.CSS?.escape ? CSS.escape(String(v)) : String(v).replace(/[^a-zA-Z0-9_-]/g, '\\\\$&');
+    const selectorFor = el => {
+      if (el.id) return '#' + escape(el.id);
+      const parts = [];
+      let cur = el;
+      while (cur && cur.nodeType === 1 && parts.length < 5) {
+        let part = cur.tagName.toLowerCase();
+        const cls = [...cur.classList].slice(0, 2);
+        if (cls.length) part += '.' + cls.map(escape).join('.');
+        const parent = cur.parentElement;
+        if (parent) {
+          const sibs = [...parent.children].filter(c => c.tagName === cur.tagName);
+          if (sibs.length > 1) part += ':nth-of-type(' + (sibs.indexOf(cur) + 1) + ')';
+        }
+        parts.unshift(part);
+        if (cur.id) { parts[0] = '#' + escape(cur.id); break; }
+        cur = parent;
+      }
+      return parts.join(' > ');
+    };
+    const nodes = [...document.querySelectorAll('button,a[href],input,select,textarea,[role="button"],[role="link"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="option"],[role="tab"],[contenteditable="true"]')];
+    const items = [];
+    for (const el of nodes) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+      const tag = el.tagName.toLowerCase();
+      const role = String(el.getAttribute('role') || (tag === 'a' ? 'link' : tag === 'button' ? 'button' : tag)).toLowerCase();
+      const text = clean(el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || el.value);
+      const selector = selectorFor(el);
+      const key = role + '|' + text + '|' + selector;
+      items.push({key, tag, role, text, selector, rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}});
+      if (items.length >= 400) break;
+    }
+    return items;
+  })()`;
 
   const appendLog = (state, entry) => {
     state.logs.push({at: new Date().toISOString(), ...entry});
@@ -216,6 +377,9 @@ export function createMacBrowserService({
     if (!record) {
       throw Error(`Stale or unknown browser ref: ${key}. Call mac_browser snapshot first.`);
     }
+    if (record.targetId && record.targetId !== state.targetId) {
+      throw Error(`STALE_TAB_REF: Ref ${key} belongs to another tab. Call mac_browser snapshot first.`);
+    }
     const resolved = await state.client.send(
       'DOM.resolveNode',
       {backendNodeId: record.backendDOMNodeId},
@@ -247,9 +411,10 @@ export function createMacBrowserService({
       if (!el || el.nodeType !== 1) throw new Error('Target is not an element.');
       el.scrollIntoView({block: 'center', inline: 'center'});
       const rect = el.getBoundingClientRect();
+      const labelFromFor = el.id ? (document.querySelector('label[for="' + el.id.replace(/"/g, '\\"') + '"]')?.innerText || '') : '';
       return {
         tag: el.tagName.toLowerCase(),
-        text: String(el.innerText || el.value || el.getAttribute?.('aria-label') || '').trim().slice(0, 300),
+        text: String(el.getAttribute?.('aria-label') || labelFromFor || el.innerText || el.getAttribute?.('title') || el.value || '').trim().slice(0, 300),
         rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}
       };
     }`;
@@ -303,6 +468,16 @@ export function createMacBrowserService({
   };
 
   const wireSessionEvents = state => {
+    state.client.on('Page.frameNavigated', (params, sessionId) => {
+      if (sessionId !== state.sessionId) return;
+      if (!params?.frame?.parentId) {
+        bumpPageVer(state, {clearRefs: true, clearHistory: true});
+      }
+    });
+    state.client.on('Page.navigatedWithinDocument', (_params, sessionId) => {
+      if (sessionId !== state.sessionId) return;
+      bumpPageVer(state, {clearRefs: false, clearHistory: true});
+    });
     state.client.on('Runtime.consoleAPICalled', (params, sessionId) => {
       if (sessionId !== state.sessionId) return;
       appendLog(state, {
@@ -414,7 +589,7 @@ export function createMacBrowserService({
 
   const navigate = async (state, value, timeoutMs = 15000) => {
     const url = normalizeUrl(value);
-    state.refs.clear();
+    bumpPageVer(state, {clearRefs: true, clearHistory: true});
     const wait = state.client.waitFor(
       'Page.loadEventFired',
       (_params, sessionId) => sessionId === state.sessionId,
@@ -485,6 +660,9 @@ export function createMacBrowserService({
         inflightRequests: new Set(),
         refs: new Map(),
         snapshotSeq: 0,
+        nextRefSeq: 0,
+        pageVer: 0,
+        actionHistory: [],
         dialogPolicy: dialogPolicy === 'accept' ? 'accept' : 'dismiss',
         dialogPromptText: String(dialogPromptText || ''),
         stderr: '',
@@ -552,6 +730,9 @@ export function createMacBrowserService({
       inflightRequests: new Set(),
       refs: new Map(),
       snapshotSeq: 0,
+      nextRefSeq: 0,
+      pageVer: 0,
+      actionHistory: [],
       dialogPolicy: dialogPolicy === 'accept' ? 'accept' : 'dismiss',
       dialogPromptText: String(dialogPromptText || ''),
       stderr: '',
@@ -647,6 +828,8 @@ export function createMacBrowserService({
       logCount: runtime.logs.length,
       networkCount: runtime.network.length,
       refCount: runtime.refs.size,
+      tabId: runtime.targetId,
+      ver: runtime.pageVer || 0,
       ...(page || {})
     };
   };
@@ -686,12 +869,21 @@ export function createMacBrowserService({
         refCounter += 1;
         const ref = `@e${refCounter}`;
         entry.ref = ref;
-        state.refs.set(ref, {backendDOMNodeId: node.backendDOMNodeId, role, name});
+        state.refs.set(ref, {
+          backendDOMNodeId: node.backendDOMNodeId,
+          role,
+          name,
+          targetId: state.targetId,
+          ver: state.pageVer
+        });
       }
       items.push(entry);
     }
+    state.nextRefSeq = refCounter;
     return {
       snapshotId,
+      tabId: state.targetId,
+      ver: state.pageVer,
       ...(await pageInfo(state)),
       totalNodes: nodes.length,
       returnedNodes: items.length,
@@ -793,10 +985,15 @@ export function createMacBrowserService({
     };
   };
 
-  const click = async ({ref, selector, button = 'left', count = 1}) => {
+  const click = async ({ref, selector, button = 'left', count = 1, expectedVer, expectedLabel, resetLoopBreaker = false}) => {
     const state = stateFor();
+    const targetKey = targetKeyFor({ref, selector});
+    assertVersionAndLabel(state, {ref, expectedVer});
+    checkLoopBreaker(state, {action: 'click', targetKey, resetLoopBreaker});
     const target = await resolveElementBox(state, {ref, selector});
+    assertVersionAndLabel(state, {ref, expectedLabel, liveText: target.text});
     if (!target.rect.width || !target.rect.height) throw Error('The selected element is not visible.');
+    const beforeSig = await captureProgressSignature(state);
     const x = target.rect.x + target.rect.width / 2;
     const y = target.rect.y + target.rect.height / 2;
     const btn = button === 'right' ? 'right' : 'left';
@@ -807,22 +1004,105 @@ export function createMacBrowserService({
       await state.client.send('Input.dispatchMouseEvent', {type: 'mouseReleased', x, y, button: btn, buttons: 0, clickCount: i}, state.sessionId);
     }
     await sleep(100);
-    return {clicked: target, ref: ref || null, ...(await pageInfo(state))};
+    const afterSig = await captureProgressSignature(state);
+    const progressed = recordActionOutcome(state, {action: 'click', targetKey, beforeSig, afterSig});
+    return {clicked: target, ref: ref || null, ver: state.pageVer, progressed, ...(await pageInfo(state))};
   };
 
-  const hover = async ({ref, selector}) => {
+  const hover = async ({ref, selector, expectedVer, expectedLabel, resetLoopBreaker = false}) => {
     const state = stateFor();
+    const targetKey = targetKeyFor({ref, selector});
+    assertVersionAndLabel(state, {ref, expectedVer});
+    checkLoopBreaker(state, {action: 'hover', targetKey, resetLoopBreaker});
     const target = await resolveElementBox(state, {ref, selector});
+    assertVersionAndLabel(state, {ref, expectedLabel, liveText: target.text});
     if (!target.rect.width || !target.rect.height) throw Error('The selected element is not visible.');
+    const beforeSig = await captureProgressSignature(state);
+    let beforeKeys = new Set();
+    try {
+      const beforeItems = await evaluate(state, scanVisibleInteractiveScript);
+      if (Array.isArray(beforeItems)) beforeKeys = new Set(beforeItems.map(i => i.key));
+    } catch {}
     const x = target.rect.x + target.rect.width / 2;
     const y = target.rect.y + target.rect.height / 2;
     await state.client.send('Input.dispatchMouseEvent', {type: 'mouseMoved', x, y}, state.sessionId);
-    await sleep(60);
-    return {hovered: target, ref: ref || null, ...(await pageInfo(state))};
+    await sleep(120);
+    let appeared = [];
+    try {
+      const afterItems = await evaluate(state, scanVisibleInteractiveScript);
+      if (Array.isArray(afterItems)) {
+        appeared = afterItems
+          .filter(item => !beforeKeys.has(item.key))
+          .slice(0, 30)
+          .map(({key: _k, ...rest}) => rest);
+      }
+    } catch {}
+    if (appeared.length > 0) {
+      bumpPageVer(state);
+      try {
+        const {nodes = []} = await state.client.send('Accessibility.getFullAXTree', {}, state.sessionId);
+        const existingBackendIds = new Set([...state.refs.values()].map(r => r.backendDOMNodeId));
+        let seq = Number.isInteger(state.nextRefSeq) ? state.nextRefSeq : state.refs.size;
+        for (const item of appeared) {
+          const itemNorm = normalizeLabel(item.text);
+          const itemRole = String(item.role || '').toLowerCase();
+          const match = nodes.find(n => {
+            if (n.ignored || !Number.isInteger(n.backendDOMNodeId)) return false;
+            if (existingBackendIds.has(n.backendDOMNodeId)) return false;
+            const nRole = String(n.role?.value || '').toLowerCase();
+            if (!INTERACTIVE_ROLES.has(nRole)) return false;
+            const nName = normalizeLabel(n.name?.value || '');
+            if (itemNorm && nName) {
+              return nName === itemNorm && (!itemRole || nRole === itemRole || nRole.includes(itemRole) || itemRole.includes(nRole));
+            }
+            return false;
+          });
+          if (match) {
+            seq += 1;
+            const newRef = `@e${seq}`;
+            const rec = {
+              backendDOMNodeId: match.backendDOMNodeId,
+              role: String(match.role?.value || '').toLowerCase(),
+              name: String(match.name?.value || '').trim().replace(/\s+/g, ' ').slice(0, 200),
+              targetId: state.targetId,
+              ver: state.pageVer
+            };
+            state.refs.set(newRef, rec);
+            existingBackendIds.add(match.backendDOMNodeId);
+            item.ref = newRef;
+          }
+        }
+        state.nextRefSeq = seq;
+      } catch {}
+    }
+    const afterSig = await captureProgressSignature(state);
+    const progressed = recordActionOutcome(state, {
+      action: 'hover',
+      targetKey,
+      beforeSig,
+      afterSig,
+      extraProgressed: appeared.length > 0
+    });
+    return {
+      hovered: target,
+      ref: ref || null,
+      ver: state.pageVer,
+      progressed,
+      visibleDelta: {appearedCount: appeared.length, appeared},
+      ...(await pageInfo(state))
+    };
   };
 
-  const selectOption = async ({ref, selector, value, label}) => {
+  const selectOption = async ({ref, selector, value, label, expectedVer, expectedLabel, resetLoopBreaker = false}) => {
     const state = stateFor();
+    const targetKey = targetKeyFor({ref, selector, value, label});
+    assertVersionAndLabel(state, {ref, expectedVer});
+    checkLoopBreaker(state, {action: 'select', targetKey, resetLoopBreaker});
+    if (expectedLabel) {
+      const box = await resolveElementBox(state, {ref, selector});
+      assertVersionAndLabel(state, {ref, expectedLabel, liveText: box.text});
+    }
+    const beforeSig = await captureProgressSignature(state);
     const fn = `function(val, lbl) {
       const el = this;
       if (!(el instanceof HTMLSelectElement)) throw new Error('Target element is not a <select>.');
@@ -851,17 +1131,30 @@ export function createMacBrowserService({
     } else {
       throw Error('Either ref or selector is required.');
     }
-    return {selected, ...(await pageInfo(state))};
+    const afterSig = await captureProgressSignature(state);
+    const progressed = recordActionOutcome(state, {action: 'select', targetKey, beforeSig, afterSig});
+    return {selected, ver: state.pageVer, progressed, ...(await pageInfo(state))};
   };
 
-  const type = async ({ref, selector, text, replace = true}) => {
+  const type = async ({ref, selector, text, replace = true, expectedVer, expectedLabel, resetLoopBreaker = false}) => {
     const state = stateFor();
     if (typeof text !== 'string') throw Error('text must be a string.');
+    const targetKey = targetKeyFor({ref, selector});
+    assertVersionAndLabel(state, {ref, expectedVer});
+    checkLoopBreaker(state, {action: 'type', targetKey, resetLoopBreaker});
+    if (expectedLabel) {
+      const box = await resolveElementBox(state, {ref, selector});
+      assertVersionAndLabel(state, {ref, expectedLabel, liveText: box.text});
+    }
+    const beforeSig = await captureProgressSignature(state);
     const focusFn = `function(shouldReplace) {
       const el = this;
       if (!el || el.nodeType !== 1) throw new Error('Target is not an element.');
       el.scrollIntoView({block: 'center', inline: 'center'});
       el.focus();
+      const beforeVal = (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+        ? String(el.value || '')
+        : (el.isContentEditable ? String(el.textContent || '') : '');
       if (shouldReplace) {
         if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
           const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
@@ -873,7 +1166,7 @@ export function createMacBrowserService({
           el.dispatchEvent(new InputEvent('input', {bubbles: true, inputType: 'deleteContentBackward'}));
         }
       }
-      return {tag: el.tagName.toLowerCase(), id: el.id || '', name: el.getAttribute?.('name') || ''};
+      return {tag: el.tagName.toLowerCase(), id: el.id || '', name: el.getAttribute?.('name') || '', beforeVal};
     }`;
     const target = ref
       ? await callOnRef(state, ref, focusFn, [Boolean(replace)])
@@ -889,14 +1182,31 @@ export function createMacBrowserService({
           );
         })();
     if (text) await state.client.send('Input.insertText', {text}, state.sessionId);
-    const changeFn = `function() { this?.dispatchEvent?.(new Event('change', {bubbles: true})); return true; }`;
-    if (ref) await callOnRef(state, ref, changeFn);
-    else await evaluate(state, `document.querySelector(${JSON.stringify(selector)})?.dispatchEvent(new Event('change', {bubbles: true}))`);
-    return {typed: target, ref: ref || null, characters: [...text].length, ...(await pageInfo(state))};
+    const changeFn = `function() {
+      this?.dispatchEvent?.(new Event('change', {bubbles: true}));
+      const afterVal = (this instanceof HTMLInputElement || this instanceof HTMLTextAreaElement)
+        ? String(this.value || '')
+        : (this?.isContentEditable ? String(this.textContent || '') : '');
+      return {afterVal};
+    }`;
+    const afterRes = ref
+      ? await callOnRef(state, ref, changeFn)
+      : await evaluate(
+          state,
+          `(() => {
+            const el = document.querySelector(${JSON.stringify(selector)});
+            return el ? (${changeFn}).call(el) : {afterVal: ''};
+          })()`
+        );
+    const afterSig = await captureProgressSignature(state);
+    const valueChanged = target?.beforeVal !== undefined && afterRes?.afterVal !== undefined && target.beforeVal !== afterRes.afterVal;
+    const progressed = recordActionOutcome(state, {action: 'type', targetKey, beforeSig, afterSig, extraProgressed: valueChanged});
+    return {typed: target, ref: ref || null, characters: [...text].length, ver: state.pageVer, progressed, ...(await pageInfo(state))};
   };
 
-  const scroll = async ({dx = 0, dy = 400, ref = null, selector = null} = {}) => {
+  const scroll = async ({dx = 0, dy = 400, ref = null, selector = null, expectedVer} = {}) => {
     const state = stateFor();
+    assertVersionAndLabel(state, {ref, expectedVer});
     if (ref || selector) {
       const target = await resolveElementBox(state, {ref, selector});
       return {scrolledTo: target, ...(await pageInfo(state))};
@@ -908,8 +1218,12 @@ export function createMacBrowserService({
     return {...pos, ...(await pageInfo(state))};
   };
 
-  const press = async ({key, modifiers = []}) => {
+  const press = async ({key, modifiers = [], expectedVer, resetLoopBreaker = false}) => {
     const state = stateFor();
+    assertVersionAndLabel(state, {expectedVer});
+    const targetKey = targetKeyFor({key, modifiers});
+    checkLoopBreaker(state, {action: 'press', targetKey, resetLoopBreaker});
+    const beforeSig = await captureProgressSignature(state);
     const definitions = {
       Enter: {key: 'Enter', code: 'Enter', keyCode: 13},
       Tab: {key: 'Tab', code: 'Tab', keyCode: 9},
@@ -939,7 +1253,9 @@ export function createMacBrowserService({
     };
     await state.client.send('Input.dispatchKeyEvent', {type: 'rawKeyDown', ...params}, state.sessionId);
     await state.client.send('Input.dispatchKeyEvent', {type: 'keyUp', ...params}, state.sessionId);
-    return {pressed: key, modifiers, ...(await pageInfo(state))};
+    const afterSig = await captureProgressSignature(state);
+    const progressed = recordActionOutcome(state, {action: 'press', targetKey, beforeSig, afterSig});
+    return {pressed: key, modifiers, ver: state.pageVer, progressed, ...(await pageInfo(state))};
   };
 
   const wait = async ({selector = null, text = null, networkIdleMs = null, ms = null, timeoutMs = 15000} = {}) => {
@@ -1023,23 +1339,28 @@ export function createMacBrowserService({
       const attached = await state.client.send('Target.attachToTarget', {targetId: created.targetId, flatten: true});
       state.targetId = created.targetId;
       state.sessionId = attached.sessionId;
-      state.refs.clear();
+      bumpPageVer(state, {clearRefs: true, clearHistory: true});
       await enableSessionDomains(state);
-      return {created: true, targetId: state.targetId, ...(await pageInfo(state))};
+      return {created: true, targetId: state.targetId, ver: state.pageVer, ...(await pageInfo(state))};
     }
     if (op === 'switch') {
       if (!targetId) throw Error('tabs switch requires targetId.');
       const attached = await state.client.send('Target.attachToTarget', {targetId, flatten: true});
       state.targetId = targetId;
       state.sessionId = attached.sessionId;
-      state.refs.clear();
+      bumpPageVer(state, {clearRefs: true, clearHistory: true});
       await enableSessionDomains(state);
-      return {switched: true, targetId: state.targetId, ...(await pageInfo(state))};
+      return {switched: true, targetId: state.targetId, ver: state.pageVer, ...(await pageInfo(state))};
     }
     if (op === 'close') {
       const idToClose = targetId || state.targetId;
       await state.client.send('Target.closeTarget', {targetId: idToClose});
-      return {closed: true, targetId: idToClose};
+      if (idToClose === state.targetId) {
+        bumpPageVer(state, {clearRefs: true, clearHistory: true});
+        state.targetId = null;
+        state.sessionId = null;
+      }
+      return {closed: true, targetId: idToClose, ver: state.pageVer};
     }
     throw Error('Unsupported tabs op. Use list, new, switch, or close.');
   };

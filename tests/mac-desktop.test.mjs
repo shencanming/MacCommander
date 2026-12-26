@@ -199,7 +199,7 @@ test('mac-agent mac_status degrades gracefully when helper is missing', async ()
   assert.equal(payload.desktopHelperAvailable, false);
   assert.equal(payload.desktopHelperPath, '/nonexistent/private-mcp-desktop');
   assert.equal(typeof payload.axActionAvailable, 'boolean');
-  assert.equal(payload.agentVersion, '1.0.0');
+  assert.equal(payload.agentVersion, '1.1.0');
   assert.equal(payload.callRestrictionsEnabled, undefined);
 });
 
@@ -260,7 +260,93 @@ test('mac-local-mcp tools/list omits mac_control', async () => {
     const listResp = messages.find(m => m.id === 2);
     assert.ok(listResp?.result?.tools?.length > 0);
     assert.ok(!listResp.result.tools.some(t => t.name === 'mac_control'));
+
+    const clickTool = listResp.result.tools.find(t => t.name === 'mac_click');
+    assert.ok(clickTool?.inputSchema?.properties?.restoreCursor);
+    assert.ok(clickTool?.inputSchema?.properties?.yieldToUser);
+
+    const desktopTool = listResp.result.tools.find(t => t.name === 'mac_desktop');
+    assert.ok(desktopTool?.inputSchema?.properties?.action?.enum?.includes('drag'));
+    assert.ok(desktopTool?.inputSchema?.properties?.action?.enum?.includes('batch'));
+    assert.ok(desktopTool?.inputSchema?.properties?.fromX);
+    assert.ok(desktopTool?.inputSchema?.properties?.steps);
+
+    const browserTool = listResp.result.tools.find(t => t.name === 'mac_browser');
+    assert.ok(browserTool?.inputSchema?.properties?.expectedLabel);
+    assert.ok(browserTool?.inputSchema?.properties?.expectedVer);
+    assert.ok(browserTool?.inputSchema?.properties?.resetLoopBreaker);
   } finally {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   }
+});
+
+test('mac_desktop prefers callNative IPC and falls back to runHelper when unavailable', async () => {
+  const nativeCalls = [];
+  const helperCalls = [];
+  let nativeOnline = true;
+  const service = createMacDesktopService({
+    helperPath: '/mock/helper',
+    callNative: async (mode, payload) => {
+      nativeCalls.push({ mode, payload });
+      if (!nativeOnline) return { available: false };
+      return { available: true, result: { ok: true, via: 'native', mode, payload } };
+    },
+    runHelper: async (_exe, args) => {
+      helperCalls.push({ cmd: args[0], payload: JSON.parse(args[1] || '{}') });
+      return { exitCode: 0, stdout: JSON.stringify({ ok: true, via: 'cli', cmd: args[0] }), stderr: '' };
+    }
+  });
+
+  const dragRes = await service.execute({
+    action: 'drag',
+    fromX: 100, fromY: 200, toX: 300, toY: 400,
+    dragSteps: 16, durationMs: 220, restoreCursor: false, yieldToUser: false
+  });
+  assert.equal(dragRes.via, 'native');
+  assert.equal(dragRes.mode, 'drag');
+  assert.equal(dragRes.payload.dragSteps, 16);
+  assert.equal(dragRes.payload.durationMs, 220);
+  assert.equal(dragRes.payload.restoreCursor, false);
+  assert.equal(dragRes.payload.yieldToUser, false);
+  assert.equal(helperCalls.length, 0);
+
+  nativeOnline = false;
+  const batchRes = await service.execute({
+    action: 'batch',
+    steps: [{ action: 'sleep', ms: 50 }],
+    stopOnError: false
+  });
+  assert.equal(batchRes.via, 'cli');
+  assert.equal(batchRes.cmd, 'batch');
+  assert.equal(helperCalls.length, 1);
+  assert.equal(helperCalls[0].payload.stopOnError, false);
+  assert.equal(helperCalls[0].payload.steps.length, 1);
+
+  await assert.rejects(
+    () => service.execute({ action: 'batch', steps: [] }),
+    /1\.\.24/
+  );
+  await assert.rejects(
+    () => service.execute({ action: 'batch', steps: Array.from({ length: 25 }, () => ({ action: 'sleep', ms: 10 })) }),
+    /1\.\.24/
+  );
+});
+
+test('mac_desktop propagates HALTED_BY_USER / USER_ACTIVE from callNative without falling back to CLI', async () => {
+  const helperCalls = [];
+  const service = createMacDesktopService({
+    helperPath: '/mock/helper',
+    callNative: async () => {
+      throw Error('HALTED_BY_USER: Double-Esc killswitch active for 2000ms more.');
+    },
+    runHelper: async (_exe, args) => {
+      helperCalls.push(args);
+      return { exitCode: 0, stdout: '{"ok":true}', stderr: '' };
+    }
+  });
+  await assert.rejects(
+    () => service.execute({ action: 'drag', fromX: 1, fromY: 1, toX: 2, toY: 2 }),
+    /HALTED_BY_USER/
+  );
+  assert.equal(helperCalls.length, 0);
 });

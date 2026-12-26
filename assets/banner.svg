@@ -247,7 +247,7 @@
       <g class="p1">
         <text x="572" y="240" fill="#34D399" font-size="11.5" font-weight="700" class="mono">✓</text>
         <text x="588" y="240" fill="#7DD3FC" font-size="11" font-weight="600" class="mono">mac_shell</text>
-        <text x="662" y="240" fill="#CBD5E1" font-size="11" class="mono">npm test (20/20)</text>
+        <text x="662" y="240" fill="#CBD5E1" font-size="11" class="mono">npm test (28/28)</text>
       </g>
       <!-- Phase 2 -->
       <g class="p2">
@@ -292,7 +292,7 @@
       <text x="415" y="408" fill="#CBD5E1" font-size="10.5" class="mono">mac-desktop.test.mjs</text>
       <text x="379" y="426" fill="#34D399" font-size="10.5" class="mono">PASS</text>
       <text x="415" y="426" fill="#CBD5E1" font-size="10.5" class="mono">property.test.mjs</text>
-      <text x="379" y="440" fill="#34D399" font-size="10" font-weight="600" class="mono">✓ 20/20 passed · &lt;=15s cap</text>
+      <text x="379" y="440" fill="#34D399" font-size="10" font-weight="600" class="mono">✓ 28/28 passed · &lt;=15s cap</text>
     </g>
 
     <!-- PANE 3: Desktop & Apps (x=654, y=334, w=274, h=116) -->

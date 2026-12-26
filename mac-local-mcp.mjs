@@ -15,7 +15,7 @@ const TRACE_FILE_RE = /^local-mcp-trace-(\d{4}-\d{2}-\d{2})\.log$/;
 const TRACE_RETENTION_DAYS = 7;
 const SYS_CODE_RE = /^E[A-Z0-9_]{1,15}$/;
 const KNOWN_SYS_CODES_RE = /\b(ENOENT|EACCES|EPERM|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|ECONNRESET|EISDIR|ENOTDIR|ENOSPC|EROFS|EEXIST|EBUSY|EMFILE|EPIPE)\b/;
-const SERVER_INFO = { name: 'maccommander', version: '1.0.0' };
+const SERVER_INFO = { name: 'maccommander', version: '1.1.0' };
 const HELPER_PATH = process.env.PRIVATE_MCP_DESKTOP_HELPER || path.join(dataDir, 'Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop');
 
 export const MAX_BLOCKING_WAIT_MS = 15000;
@@ -343,6 +343,8 @@ const TOOLS = [
         y: { type: 'number' },
         button: { type: 'string', enum: ['left', 'right'] },
         count: { type: 'integer', minimum: 1, maximum: 2 },
+        restoreCursor: { type: 'boolean' },
+        yieldToUser: { type: 'boolean' },
         chatSessionId: { type: 'string' }
       }
     }
@@ -399,12 +401,12 @@ const TOOLS = [
   },
   {
     name: 'mac_desktop',
-    description: 'macOS desktop automation: snapshot (@s...:eN refs), click_ref, type_ref, apps, launch_app, focus_app, close_app, menu_click, window_manage, clipboard_*, wait_for.',
+    description: 'macOS desktop automation: snapshot (@s...:eN refs), click_ref, type_ref, drag, batch, apps, launch_app, focus_app, close_app, menu_click, window_manage, clipboard_*, wait_for.',
     inputSchema: {
       type: 'object',
       required: ['action'],
       properties: {
-        action: { type: 'string', enum: ['snapshot', 'click_ref', 'type_ref', 'apps', 'launch_app', 'focus_app', 'close_app', 'menu_click', 'window_manage', 'clipboard_get', 'clipboard_set', 'clipboard_clear', 'wait_for'] },
+        action: { type: 'string', enum: ['snapshot', 'click_ref', 'type_ref', 'drag', 'batch', 'apps', 'launch_app', 'focus_app', 'close_app', 'menu_click', 'window_manage', 'clipboard_get', 'clipboard_set', 'clipboard_clear', 'wait_for'] },
         app: { type: 'string' },
         ref: { type: 'string' },
         text: { type: 'string' },
@@ -416,6 +418,16 @@ const TOOLS = [
         op: { type: 'string', enum: ['move', 'resize', 'bounds', 'minimize', 'restore', 'raise'] },
         x: { type: 'number' },
         y: { type: 'number' },
+        fromX: { type: 'number' },
+        fromY: { type: 'number' },
+        toX: { type: 'number' },
+        toY: { type: 'number' },
+        dragSteps: { type: 'integer', minimum: 4, maximum: 40 },
+        durationMs: { type: 'integer', minimum: 40, maximum: 2000 },
+        steps: { type: 'array', items: { type: 'object' }, maxItems: 24 },
+        stopOnError: { type: 'boolean' },
+        restoreCursor: { type: 'boolean' },
+        yieldToUser: { type: 'boolean' },
         width: { type: 'number' },
         height: { type: 'number' },
         windowIndex: { type: 'integer', minimum: 0 },
@@ -469,6 +481,9 @@ const TOOLS = [
         dialogPromptText: { type: 'string' },
         ref: { type: 'string' },
         selector: { type: 'string' },
+        expectedLabel: { type: 'string' },
+        expectedVer: { type: 'integer', minimum: 0 },
+        resetLoopBreaker: { type: 'boolean' },
         text: { type: 'string' },
         value: { type: 'string' },
         label: { type: 'string' },

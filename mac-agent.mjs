@@ -15,7 +15,7 @@ import {createMacDesktopService} from './mac-desktop.mjs';
 import {createMacCodeService} from './mac-code.mjs';
 import {createMacLlmService} from './mac-llm.mjs';
 import {createMacSandbox} from './mac-sandbox.mjs';
-import {startLocalIpcServer} from './mac-local-ipc.mjs';
+import {startLocalIpcServer, callNativeDesktopIpc} from './mac-local-ipc.mjs';
 
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const AX_ACTION_BIN=process.env.PRIVATE_MCP_AX_ACTION_BIN||path.join(__dirname,'vendor','ax-action');
@@ -149,12 +149,21 @@ function assertDesktopHelperAvailable(helper,tool){
 }
 let macDesktopService=null;
 let macDesktopHelper=null;
+const execNativeDesktop=async(helper,mode,payload={},timeoutMs=15000)=>{
+ const ipcRes=await callNativeDesktopIpc({dataDir,mode,args:payload,timeoutMs});
+ if(ipcRes?.available)return ipcRes.result;
+ assertDesktopHelperAvailable(helper,mode);
+ const r=await run(helper,[mode,JSON.stringify(payload)]);
+ if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Mac operation failed.');
+ return JSON.parse(r.stdout);
+};
 const desktopServiceFor=helper=>{
  if(!macDesktopService||macDesktopHelper!==helper){
   macDesktopHelper=helper;
   macDesktopService=createMacDesktopService({
    helperPath:helper,
-   runHelper:(exe,args,options)=>{assertDesktopHelperAvailable(exe,'mac_desktop');return run(exe,args,options);}
+   runHelper:(exe,args,options)=>{assertDesktopHelperAvailable(exe,'mac_desktop');return run(exe,args,options);},
+   callNative:(mode,payload,timeoutMs)=>callNativeDesktopIpc({dataDir,mode,args:payload,timeoutMs})
   });
  }
  return macDesktopService;
@@ -426,25 +435,44 @@ async function executeCore(tool,args,helper,context={}){
   });
  }
  if(tool==='mac_screenshot'){
-  assertDesktopHelperAvailable(helper,'mac_screenshot');
   const action=args.action||'capture';
   if(action==='windows'||action==='ui_tree'){
-   const r=await run(helper,[action,JSON.stringify(args)]);
-   if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Desktop inspection failed.');
-   return text(JSON.parse(r.stdout));
+   const res=await execNativeDesktop(helper,action,args,15000);
+   return text(res);
   }
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'private-mcp-screen-'));const file=path.join(dir,'screen.png');
-  try{const r=await run(helper,['screen',JSON.stringify({...args,file})]);if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Screenshot failed.');const meta=JSON.parse(r.stdout),stat=await fs.stat(file);if(stat.size>16*1024*1024)throw Error('Screenshot exceeds 16 MiB.');const data=(await fs.readFile(file)).toString('base64');return {content:[{type:'image',mimeType:'image/png',data},{type:'text',text:JSON.stringify(meta)}]};}finally{await fs.rm(dir,{recursive:true,force:true});}
+  try{
+   const meta=await execNativeDesktop(helper,'screen',{...args,file},15000);
+   const stat=await fs.stat(file);
+   if(stat.size>16*1024*1024)throw Error('Screenshot exceeds 16 MiB.');
+   const data=(await fs.readFile(file)).toString('base64');
+   return {content:[{type:'image',mimeType:'image/png',data},{type:'text',text:JSON.stringify(meta)}]};
+  }finally{await fs.rm(dir,{recursive:true,force:true});}
  }
  const native={mac_status:'status',mac_click:'click',mac_move:'move',mac_key:'key',mac_type:'type',mac_scroll:'scroll'}[tool];
  if(!native)throw Error('Unknown Mac operation.');
  if(tool==='mac_status'){
   let nativeStatus={};
+  let nativeDesktopDaemon=false;
+  let nativeDesktopError=null;
   const desktopHelperAvailable=Boolean(helper&&fsSync.existsSync(helper));
-  if(desktopHelperAvailable){
-   const r=await run(helper,[native,JSON.stringify(args)]);
-   if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Mac operation failed.');
-   nativeStatus=JSON.parse(r.stdout);
+  try{
+   const ipcStatus=await callNativeDesktopIpc({dataDir,mode:'status',args,timeoutMs:5000});
+   if(ipcStatus?.available){
+    nativeStatus=ipcStatus.result||{};
+    nativeDesktopDaemon=true;
+   }
+  }catch(e){
+   nativeDesktopError=e?.message||String(e);
+  }
+  if(!nativeDesktopDaemon&&desktopHelperAvailable){
+   try{
+    const r=await run(helper,[native,JSON.stringify(args)]);
+    if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Mac operation failed.');
+    nativeStatus=JSON.parse(r.stdout);
+   }catch(e){
+    if(!nativeDesktopError)nativeDesktopError=e?.message||String(e);
+   }
   }
   let recentLogs=null;
   if(args?.includeLogs===true||args?.ping===true){
@@ -462,11 +490,10 @@ async function executeCore(tool,args,helper,context={}){
     }finally{await fh.close();}
    }catch(e){recentLogs={error:e.message};}
   }
-  return text({...nativeStatus,desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.0.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
+  return text({...nativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
  }
- assertDesktopHelperAvailable(helper,tool);
- const r=await run(helper,[native,JSON.stringify(args)]);if(r.exitCode!==0)throw Error(r.stderr||r.stdout||'Mac operation failed.');
- return text(JSON.parse(r.stdout));
+ const res=await execNativeDesktop(helper,native,args,15000);
+ return text(res);
 }
 
 const sessionIdOf=(payload,context={})=>typeof payload?.chatSessionId==='string'&&payload.chatSessionId?payload.chatSessionId:typeof context?.sessionId==='string'?context.sessionId:null;

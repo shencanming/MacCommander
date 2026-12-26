@@ -49,6 +49,8 @@ final class AppStore: ObservableObject {
     private var errLogHandle: FileHandle?
     private var healthTimer: Timer?
     private var started = false
+    private var nativeRuntime: NativeDesktopRuntime?
+    private var nativeServer: NativeDesktopSocketServer?
 
     let remoteDeployPrompt = """
     请阅读 https://github.com/shencanming/MacCommander 中的 docs/REMOTE-GATEWAY.md 和 mac-local-mcp.mjs，在我自己的 VPS 上用 HTTPS + WSS（Caddy 或 Nginx）部署一套私人远程 MCP 网关，严格实现 /agent/ws WebSocket 协议（以及可选的 HTTP 轮询回退），并对外提供带鉴权的 /mcp 端点。帮我生成至少 43 位的 macAgentKey，输出 Mac 端要填入的配置，最后通过远程网关调用 mac_status 完成端到端验收。
@@ -76,7 +78,7 @@ final class AppStore: ObservableObject {
         bundledRuntimeDirURL = (Bundle.main.resourceURL ?? bundleURL.appendingPathComponent("Contents/Resources"))
             .appendingPathComponent("runtime", isDirectory: true)
 
-        appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0.0"
+        appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.1.0"
         isInApplications = bundleURL.path.hasPrefix("/Applications/")
         isPreviewPopoverMode = CommandLine.arguments.contains("--preview-popover")
 
@@ -110,6 +112,13 @@ final class AppStore: ObservableObject {
         started = true
         ensureDataDirAndConfig()
         loadConfig()
+        let runtime = NativeDesktopRuntime()
+        runtime.onKillswitchTriggered = { [weak self] in
+            self?.showToast("已触发双击 Esc 急停（暂停 2.5 秒）", isError: true)
+        }
+        runtime.startMonitors()
+        nativeRuntime = runtime
+        nativeServer = NativeDesktopSocketServer(dataDirURL: dataDirURL, runtime: runtime)
         refreshPermissionsAndStatus()
         refreshClaudeDesktopStatus()
         if !isPreviewPopoverMode {
@@ -267,6 +276,10 @@ final class AppStore: ObservableObject {
     func terminateOnQuit() {
         healthTimer?.invalidate()
         healthTimer = nil
+        nativeServer?.stop()
+        nativeServer = nil
+        nativeRuntime?.stopMonitors()
+        nativeRuntime = nil
         stopAgent(userInitiated: false)
     }
 

@@ -1,6 +1,6 @@
 {
   "name": "maccommander",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent — zero popups, zero npm install, local + self-hosted remote MCP.",
   "homepage": "https://github.com/shencanming/MacCommander#readme",
   "bugs": {

@@ -7,6 +7,7 @@ import {randomBytes, timingSafeEqual} from 'node:crypto';
 
 const SOCK_NAME = 'local-ipc.sock';
 const META_NAME = 'local-ipc.json';
+const NATIVE_DESKTOP_META_NAME = 'native-desktop.json';
 
 function safeEqual(a, b) {
   const ba = Buffer.from(String(a || ''));
@@ -148,6 +149,67 @@ export async function callLocalIpc({dataDir, tool, args = {}, context = {}, time
       if (!settled) {
         if (!connected) finish(resolve, {available: false});
         else finish(reject, Error('Local IPC connection closed before response.'));
+      }
+    });
+  });
+}
+
+export async function callNativeDesktopIpc({dataDir, mode, args = {}, timeoutMs = 15000, connectTimeoutMs = 800}) {
+  const metaPath = path.join(dataDir, NATIVE_DESKTOP_META_NAME);
+  let meta;
+  try {
+    meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+  } catch {
+    return {available: false};
+  }
+  if (!meta?.sockPath || !meta?.token) return {available: false};
+
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection(meta.sockPath);
+    let settled = false;
+    let connected = false;
+    const finish = (fn, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(connectTimer);
+      clearTimeout(timer);
+      try { socket.destroy(); } catch {}
+      fn(val);
+    };
+    const connectTimer = setTimeout(() => {
+      if (!connected) finish(resolve, {available: false, reason: 'connect_timeout'});
+    }, connectTimeoutMs);
+    const timer = setTimeout(() => {
+      finish(reject, Error(`Native desktop IPC call timed out for ${mode}`));
+    }, timeoutMs);
+
+    const rl = readline.createInterface({input: socket, crlfDelay: Infinity});
+    rl.on('error', () => {});
+    socket.on('connect', () => {
+      connected = true;
+      clearTimeout(connectTimer);
+      const req = {id: '1', token: meta.token, mode, args};
+      socket.write(JSON.stringify(req) + '\n');
+    });
+    rl.on('line', line => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      try {
+        const res = JSON.parse(trimmed);
+        if (res.ok) finish(resolve, {available: true, result: res.result});
+        else finish(reject, Error(res.error || 'Native desktop IPC execution failed.'));
+      } catch (err) {
+        finish(reject, Error('Invalid response from native desktop IPC: ' + err.message));
+      }
+    });
+    socket.on('error', err => {
+      if (!connected) finish(resolve, {available: false, reason: err.code || err.message});
+      else finish(reject, err);
+    });
+    socket.on('close', () => {
+      if (!settled) {
+        if (!connected) finish(resolve, {available: false});
+        else finish(reject, Error('Native desktop IPC connection closed before response.'));
       }
     });
   });
