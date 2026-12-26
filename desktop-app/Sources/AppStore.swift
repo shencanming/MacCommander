@@ -61,9 +61,12 @@ final class AppStore: ObservableObject {
     private var nativeRuntime: NativeDesktopRuntime?
     private var nativeServer: NativeDesktopSocketServer?
 
-    let remoteDeployPrompt = """
-    请阅读 https://github.com/shencanming/MacCommander 中的 docs/REMOTE-GATEWAY.md 和 mac-local-mcp.mjs，在我自己的 VPS 上用 HTTPS + WSS（Caddy 或 Nginx）部署一套私人远程 MCP 网关，严格实现 /agent/ws WebSocket 协议（以及可选的 HTTP 轮询回退），并对外提供带鉴权的 /mcp 端点。帮我生成至少 43 位的 macAgentKey，输出 Mac 端要填入的配置，最后通过远程网关调用 mac_status 完成端到端验收。
-    """
+    var remoteDeployPrompt: String {
+        L(
+            "请阅读 https://github.com/shencanming/MacCommander 中的 docs/REMOTE-GATEWAY.md 和 mac-local-mcp.mjs，在我自己的 VPS 上用 HTTPS + WSS（Caddy 或 Nginx）部署一套私人远程 MCP 网关，严格实现 /agent/ws WebSocket 协议（以及可选的 HTTP 轮询回退），并对外提供带鉴权的 /mcp 端点。帮我生成至少 43 位的 macAgentKey，输出 Mac 端要填入的配置，最后通过远程网关调用 mac_status 完成端到端验收。",
+            "Read docs/REMOTE-GATEWAY.md and mac-local-mcp.mjs from https://github.com/shencanming/MacCommander, then deploy a private remote MCP gateway on my own VPS over HTTPS + WSS (Caddy or Nginx). Strictly implement the /agent/ws WebSocket protocol (plus optional HTTP polling fallback) and expose an authenticated /mcp endpoint. Generate a macAgentKey of at least 43 characters, print the settings to paste into MacCommander, and verify end-to-end by calling mac_status through the remote gateway."
+        )
+    }
 
     private init() {
         let env = ProcessInfo.processInfo.environment
@@ -88,7 +91,7 @@ final class AppStore: ObservableObject {
         bundledRuntimeDirURL = (Bundle.main.resourceURL ?? bundleURL.appendingPathComponent("Contents/Resources"))
             .appendingPathComponent("runtime", isDirectory: true)
 
-        appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.2.0"
+        appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.2.1"
         isInApplications = bundleURL.path.hasPrefix("/Applications/")
         isPreviewPopoverMode = CommandLine.arguments.contains("--preview-popover")
 
@@ -113,12 +116,12 @@ final class AppStore: ObservableObject {
 
     var agentStatusText: String {
         if let _ = agentError, !isAgentRunning {
-            return "启动异常"
+            return L("启动异常", "Error")
         }
         if isAgentRunning {
-            return ipcOnline ? "运行中" : "启动中"
+            return ipcOnline ? L("运行中", "Running") : L("启动中", "Starting")
         }
-        return didPauseByUser ? "已暂停" : "已停止"
+        return didPauseByUser ? L("已暂停", "Paused") : L("已停止", "Stopped")
     }
 
     func bootstrap() {
@@ -129,7 +132,7 @@ final class AppStore: ObservableObject {
         loadLlmConfig()
         let runtime = NativeDesktopRuntime()
         runtime.onKillswitchTriggered = { [weak self] in
-            self?.showToast("已触发双击 Esc 急停（暂停 2.5 秒）", isError: true)
+            self?.showToast(L("已触发双击 Esc 急停（暂停 2.5 秒）", "Double-Esc killswitch triggered (paused 2.5s)"), isError: true)
         }
         runtime.startMonitors()
         nativeRuntime = runtime
@@ -162,7 +165,7 @@ final class AppStore: ObservableObject {
                 try writeConfigAtomically(def)
             }
         } catch {
-            agentError = "无法初始化配置目录：\(error.localizedDescription)"
+            agentError = L("无法初始化配置目录：\(error.localizedDescription)", "Failed to initialize config directory: \(error.localizedDescription)")
         }
     }
 
@@ -203,12 +206,12 @@ final class AppStore: ObservableObject {
         let fm = FileManager.default
         let agentScript = bundledRuntimeDirURL.appendingPathComponent("mac-agent.mjs").path
         guard fm.isExecutableFile(atPath: bundledNodeURL.path) else {
-            agentError = "未找到内嵌 Node 运行时：\(bundledNodeURL.path)"
+            agentError = L("未找到内嵌 Node 运行时：\(bundledNodeURL.path)", "Bundled Node runtime not found: \(bundledNodeURL.path)")
             isAgentRunning = false
             return
         }
         guard fm.fileExists(atPath: agentScript) else {
-            agentError = "未找到运行脚本：\(agentScript)"
+            agentError = L("未找到运行脚本：\(agentScript)", "Agent script not found: \(agentScript)")
             isAgentRunning = false
             return
         }
@@ -247,7 +250,7 @@ final class AppStore: ObservableObject {
                         self.isAgentRunning = false
                         self.ipcOnline = false
                         if !self.didPauseByUser && proc.terminationStatus != 0 {
-                            self.agentError = "后台引擎异常退出（代码 \(proc.terminationStatus)）"
+                            self.agentError = L("后台引擎异常退出（代码 \(proc.terminationStatus)）", "Background engine exited unexpectedly (code \(proc.terminationStatus))")
                         }
                     }
                 }
@@ -260,7 +263,7 @@ final class AppStore: ObservableObject {
                 self?.refreshPermissionsAndStatus()
             }
         } catch {
-            agentError = "启动失败：\(error.localizedDescription)"
+            agentError = L("启动失败：\(error.localizedDescription)", "Failed to start: \(error.localizedDescription)")
             isAgentRunning = false
         }
     }
@@ -284,7 +287,7 @@ final class AppStore: ObservableObject {
         stopAgent(userInitiated: false)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             self?.startAgent()
-            self?.showToast("引擎已重启")
+            self?.showToast(L("引擎已重启", "Engine restarted"))
         }
     }
 
@@ -389,9 +392,9 @@ final class AppStore: ObservableObject {
             let out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
             try out.write(to: claudeConfigURL, options: .atomic)
             claudeDesktopConfigured = true
-            showToast("已写入 Claude Desktop 配置（已备份原文件）")
+            showToast(L("已写入 Claude Desktop 配置（已备份原文件）", "Saved Claude Desktop config (backup created)"))
         } catch {
-            showToast("写入失败：\(error.localizedDescription)", isError: true)
+            showToast(L("写入失败：\(error.localizedDescription)", "Failed to write config: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -429,7 +432,7 @@ final class AppStore: ObservableObject {
                 self.selfCheckResult = finalRes
                 self.isSelfChecking = false
                 if finalRes.ok {
-                    self.showToast("自检通过：\(finalRes.toolCount) 个工具就绪")
+                    self.showToast(L("自检通过：\(finalRes.toolCount) 个工具就绪", "Self-check passed: \(finalRes.toolCount) tools ready"))
                 } else {
                     self.showToast(finalRes.summary, isError: true)
                 }
@@ -505,13 +508,16 @@ final class AppStore: ObservableObject {
                     expectedIpc,
                     helperAvail,
                     axAvail,
-                    "\(toolCount) 个工具就绪 · \(expectedIpc ? "IPC 在线" : "直连模式") · \(helperAvail ? "桌面引擎可用" : "仅核心工具")"
+                    L(
+                        "\(toolCount) 个工具就绪 · \(expectedIpc ? "IPC 在线" : "直连模式") · \(helperAvail ? "桌面引擎可用" : "仅核心工具")",
+                        "\(toolCount) tools ready · \(expectedIpc ? "IPC online" : "Direct mode") · \(helperAvail ? "Desktop engine ready" : "Core tools only")"
+                    )
                 )
             }
             let errText = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            return (false, toolCount, expectedIpc, helperAvail, axAvail, errText.isEmpty ? "自检未返回完整响应（exit \(p.terminationStatus)）" : errText.trimmingCharacters(in: .whitespacesAndNewlines))
+            return (false, toolCount, expectedIpc, helperAvail, axAvail, errText.isEmpty ? L("自检未返回完整响应（exit \(p.terminationStatus)）", "Self-check did not return a complete response (exit \(p.terminationStatus))") : errText.trimmingCharacters(in: .whitespacesAndNewlines))
         } catch {
-            return (false, 0, expectedIpc, false, false, "自检启动失败：\(error.localizedDescription)")
+            return (false, 0, expectedIpc, false, false, L("自检启动失败：\(error.localizedDescription)", "Failed to start self-check: \(error.localizedDescription)"))
         }
     }
 
@@ -551,10 +557,10 @@ final class AppStore: ObservableObject {
                     try SMAppService.mainApp.unregister()
                 }
                 launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
-                showToast(launchAtLoginEnabled ? "已开启登录时自动启动" : "已关闭登录时自动启动")
+                showToast(launchAtLoginEnabled ? L("已开启登录时自动启动", "Launch at login enabled") : L("已关闭登录时自动启动", "Launch at login disabled"))
             } catch {
                 launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
-                showToast("设置自启动失败：需将 App 放入「应用程序」文件夹", isError: true)
+                showToast(L("设置自启动失败：需将 App 放入「应用程序」文件夹", "Failed to update launch at login: move the app to Applications first"), isError: true)
             }
         }
     }
@@ -569,11 +575,11 @@ final class AppStore: ObservableObject {
             if !config.localOnly {
                 let urlStr = config.publicUrl.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard let url = URL(string: urlStr), url.scheme == "https", (url.path.isEmpty || url.path == "/") else {
-                    showToast("网关地址必须是根路径 HTTPS URL（例如 https://mcp.example.com）", isError: true)
+                    showToast(L("网关地址必须是根路径 HTTPS URL（例如 https://mcp.example.com）", "Gateway URL must be a root HTTPS URL (e.g. https://mcp.example.com)"), isError: true)
                     return
                 }
                 if config.macAgentKey.trimmingCharacters(in: .whitespacesAndNewlines).count < 43 {
-                    showToast("通信密钥至少需要 43 个字符（可点「生成密钥」）", isError: true)
+                    showToast(L("通信密钥至少需要 43 个字符（可点「生成密钥」）", "Agent key must be at least 43 characters (click Generate Key)"), isError: true)
                     return
                 }
             }
@@ -582,10 +588,10 @@ final class AppStore: ObservableObject {
             if needsRestart && isAgentRunning {
                 restartAgent()
             } else {
-                showToast("配置已保存并热更新生效")
+                showToast(L("配置已保存并热更新生效", "Settings saved and applied live"))
             }
         } catch {
-            showToast("保存失败：\(error.localizedDescription)", isError: true)
+            showToast(L("保存失败：\(error.localizedDescription)", "Failed to save: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -595,7 +601,7 @@ final class AppStore: ObservableObject {
         config.macWriteRoots = def.macWriteRoots
         config.macDenyWriteRoots = def.macDenyWriteRoots
         config.macSandboxMode = def.macSandboxMode
-        showToast("已恢复默认安全策略，请点击「保存并生效」")
+        showToast(L("已恢复默认安全策略，请点击「保存并生效」", "Defaults restored. Click Save & Apply to persist."))
     }
 
     func generateRandomKey() {
@@ -606,7 +612,7 @@ final class AppStore: ObservableObject {
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
         config.macAgentKey = b64
-        showToast("已生成 48 位安全密钥")
+        showToast(L("已生成 48 位安全密钥", "Generated 48-character secure key"))
     }
 
     func addDirectory(to list: WritableKeyPath<AgentConfig, [String]>) {
@@ -615,7 +621,7 @@ final class AppStore: ObservableObject {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.showsHiddenFiles = true
-        panel.prompt = "选择目录"
+        panel.prompt = L("选择目录", "Choose Folder")
         if panel.runModal() == .OK, let path = panel.url?.path {
             if !config[keyPath: list].contains(path) {
                 config[keyPath: list].append(path)
@@ -654,7 +660,7 @@ final class AppStore: ObservableObject {
                 llmFileExists = true
             }
         } catch {
-            showToast("读取 llm-providers.json 失败：\(error.localizedDescription)", isError: true)
+            showToast(L("读取 llm-providers.json 失败：\(error.localizedDescription)", "Failed to read llm-providers.json: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -673,7 +679,7 @@ final class AppStore: ObservableObject {
         let tempURL = dataDirURL.appendingPathComponent(".llm-providers.json.tmp.\(UUID().uuidString)")
         let fd = open(tempURL.path, O_CREAT | O_EXCL | O_WRONLY, 0o600)
         guard fd >= 0 else {
-            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno), userInfo: [NSLocalizedDescriptionKey: "无法创建临时配置文件"])
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno), userInfo: [NSLocalizedDescriptionKey: L("无法创建临时配置文件", "Failed to create temporary config file")])
         }
         var shouldRemoveTemp = true
         defer {
@@ -699,11 +705,11 @@ final class AppStore: ObservableObject {
         for i in normalized.providers.indices {
             let trimmedName = normalized.providers[i].name.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmedName.isEmpty {
-                showToast("Provider 名称不能为空", isError: true)
+                showToast(L("Provider 名称不能为空", "Provider name cannot be empty"), isError: true)
                 return
             }
             if seenNames.contains(trimmedName) {
-                showToast("Provider 名称重复：\(trimmedName)", isError: true)
+                showToast(L("Provider 名称重复：\(trimmedName)", "Duplicate provider name: \(trimmedName)"), isError: true)
                 return
             }
             seenNames.insert(trimmedName)
@@ -714,7 +720,7 @@ final class AppStore: ObservableObject {
                   let scheme = parsedUrl.scheme?.lowercased(),
                   (scheme == "http" || scheme == "https"),
                   let host = parsedUrl.host, !host.isEmpty else {
-                showToast("\(trimmedName) 的接口地址必须是有效的 http/https URL", isError: true)
+                showToast(L("\(trimmedName) 的接口地址必须是有效的 http/https URL", "Base URL for \(trimmedName) must be a valid http/https URL"), isError: true)
                 return
             }
             normalized.providers[i].baseUrl = trimmedUrl
@@ -742,9 +748,9 @@ final class AppStore: ObservableObject {
             } else if !config.macDenyWriteRoots.contains(protectedPath) {
                 config.macDenyWriteRoots.append(protectedPath)
             }
-            showToast("LLM 配置已保存（0600 权限，实时热生效）")
+            showToast(L("LLM 配置已保存（0600 权限，实时热生效）", "LLM settings saved (0600 permissions, live reload)"))
         } catch {
-            showToast("保存 LLM 配置失败：\(error.localizedDescription)", isError: true)
+            showToast(L("保存 LLM 配置失败：\(error.localizedDescription)", "Failed to save LLM settings: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -820,7 +826,7 @@ final class AppStore: ObservableObject {
                 providerId: id,
                 providerName: entry.name,
                 modelIds: [],
-                summary: "接口地址无效，请填写 http(s)://.../v1",
+                summary: L("接口地址无效，请填写 http(s)://.../v1", "Invalid base URL. Use http(s)://.../v1"),
                 testedAt: Date()
             )
             return
@@ -865,7 +871,9 @@ final class AppStore: ObservableObject {
                         providerId: id,
                         providerName: providerName,
                         modelIds: modelIds,
-                        summary: modelIds.isEmpty ? "连接成功（HTTP \(status)），接口未返回模型列表" : "连接成功（HTTP \(status)）· 发现 \(modelIds.count) 个模型（点击下方标签填入默认模型）",
+                        summary: modelIds.isEmpty
+                            ? L("连接成功（HTTP \(status)），接口未返回模型列表", "Connected (HTTP \(status)); no model list returned")
+                            : L("连接成功（HTTP \(status)）· 发现 \(modelIds.count) 个模型（点击下方标签填入默认模型）", "Connected (HTTP \(status)) · \(modelIds.count) models found (click a tag below to fill default model)"),
                         testedAt: Date()
                     )
                 } else {
@@ -874,7 +882,10 @@ final class AppStore: ObservableObject {
                         providerId: id,
                         providerName: providerName,
                         modelIds: [],
-                        summary: "请求返回 HTTP \(status)\(status == 401 || status == 403 ? "（请检查 API Key）" : "")",
+                        summary: L(
+                            "请求返回 HTTP \(status)\(status == 401 || status == 403 ? "（请检查 API Key）" : "")",
+                            "Request returned HTTP \(status)\(status == 401 || status == 403 ? " (check API Key)" : "")"
+                        ),
                         testedAt: Date()
                     )
                 }
@@ -889,7 +900,7 @@ final class AppStore: ObservableObject {
                     providerId: id,
                     providerName: providerName,
                     modelIds: [],
-                    summary: "连接失败：\(error.localizedDescription)",
+                    summary: L("连接失败：\(error.localizedDescription)", "Connection failed: \(error.localizedDescription)"),
                     testedAt: Date()
                 )
             }
@@ -909,7 +920,7 @@ final class AppStore: ObservableObject {
         pb.setString(text, forType: .string)
         copiedFeedbackKey = feedbackKey
         if showToastNotification {
-            showToast("已复制到剪贴板")
+            showToast(L("已复制到剪贴板", "Copied to clipboard"))
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
             if self?.copiedFeedbackKey == feedbackKey {

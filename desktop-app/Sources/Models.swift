@@ -12,11 +12,11 @@ enum NavTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: return "概览与接入"
-        case .permissions: return "系统权限"
-        case .security: return "安全策略"
-        case .llm: return "扩展模型"
-        case .remote: return "远程网关"
+        case .overview: return L("概览与接入", "Overview")
+        case .permissions: return L("系统权限", "Permissions")
+        case .security: return L("安全策略", "Security")
+        case .llm: return L("扩展模型", "Local LLM")
+        case .remote: return L("远程网关", "Remote Gateway")
         }
     }
 
@@ -56,10 +56,10 @@ enum McpPreset: String, CaseIterable, Identifiable {
 
     var shortTitle: String {
         switch self {
-        case .full: return "完整版 · 18 工具"
-        case .core: return "核心版 · 16 工具"
-        case .webCode: return "写代码 · web-code"
-        case .webDesktop: return "控桌面 · web-desktop"
+        case .full: return L("完整 · 18 工具", "Full (18)")
+        case .core: return L("核心 · 16 工具", "Core (16)")
+        case .webCode: return L("写代码", "Code")
+        case .webDesktop: return L("控桌面", "Desktop")
         }
     }
 
@@ -81,15 +81,21 @@ enum SandboxMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .off: return "关闭"
-        case .sandboxExec: return "写保护沙盒（推荐）"
+        case .off: return L("关闭", "Off")
+        case .sandboxExec: return L("写保护沙盒（推荐）", "Write Sandbox (Recommended)")
         }
     }
 
     var hint: String {
         switch self {
-        case .off: return "仅在文件工具层校验读写白名单，终端命令 mac_shell 不受内核沙盒限制。"
-        case .sandboxExec: return "通过 macOS sandbox-exec 在内核层锁定终端写入范围，强制保护禁写清单与 ~/.ssh 等敏感目录。"
+        case .off: return L(
+            "仅在文件工具层校验读写白名单，终端命令 mac_shell 不受内核沙盒限制。",
+            "Read/write allowlists apply only to file tools. Terminal commands (mac_shell) are not kernel-sandboxed."
+        )
+        case .sandboxExec: return L(
+            "通过 macOS sandbox-exec 在内核层锁定终端写入范围，强制保护禁写清单与 ~/.ssh 等敏感目录。",
+            "Uses macOS sandbox-exec at the kernel level to restrict shell writes and protect denied paths and sensitive directories such as ~/.ssh."
+        )
         }
     }
 }
@@ -222,7 +228,7 @@ enum LlmPreset: String, CaseIterable, Identifiable {
         switch self {
         case .ollama: return "Ollama"
         case .lmStudio: return "LM Studio"
-        case .openaiCompatible: return "OpenAI 兼容"
+        case .openaiCompatible: return L("OpenAI 兼容", "OpenAI-Compatible")
         }
     }
 

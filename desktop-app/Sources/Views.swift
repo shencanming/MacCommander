@@ -244,19 +244,19 @@ struct MainWindowView: View {
                                 Circle()
                                     .fill(Color.orange)
                                     .frame(width: 7, height: 7)
-                                    .help("有尚未授予的系统权限")
+                                    .help(L("有尚未授予的系统权限", "System permissions needed"))
                             }
                             if tab == .security && store.hasUnsavedPolicyChanges {
                                 Circle()
                                     .fill(Color.accentColor)
                                     .frame(width: 6.5, height: 6.5)
-                                    .help("有未保存的策略更改")
+                                    .help(L("有未保存的策略更改", "Unsaved policy changes"))
                             }
                             if tab == .llm && store.hasUnsavedLlmChanges {
                                 Circle()
                                     .fill(Color.accentColor)
                                     .frame(width: 6.5, height: 6.5)
-                                    .help("有未保存的模型配置更改")
+                                    .help(L("有未保存的模型配置更改", "Unsaved LLM configuration changes"))
                             }
                         }
                         .padding(.horizontal, 9)
@@ -286,7 +286,7 @@ struct MainWindowView: View {
                             store.startAgent()
                         }
                     } label: {
-                        Label(store.isAgentRunning ? "暂停引擎" : "启动引擎", systemImage: store.isAgentRunning ? "pause.fill" : "play.fill")
+                        Label(store.isAgentRunning ? L("暂停引擎", "Pause Engine") : L("启动引擎", "Start Engine"), systemImage: store.isAgentRunning ? "pause.fill" : "play.fill")
                             .font(.system(size: 11.5, weight: .medium))
                             .frame(maxWidth: .infinity)
                     }
@@ -299,7 +299,7 @@ struct MainWindowView: View {
                             .font(.system(size: 11.5))
                     }
                     .controlSize(.small)
-                    .help("重启本地引擎")
+                    .help(L("重启引擎", "Restart engine"))
                 }
 
                 Button {
@@ -308,7 +308,7 @@ struct MainWindowView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "folder")
                             .font(.system(size: 10.5))
-                        Text("打开配置目录")
+                        Text(L("打开配置目录", "Open Config Folder"))
                             .font(.system(size: 11))
                         Spacer()
                         Image(systemName: "arrow.up.right")
@@ -321,7 +321,7 @@ struct MainWindowView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("在 Finder 中打开 ~/Library/Application Support/MacCommander")
+                .help(L("在 Finder 中打开 ~/Library/Application Support/MacCommander", "Reveal ~/Library/Application Support/MacCommander in Finder"))
             }
             .padding(12)
         }
@@ -344,8 +344,11 @@ struct OverviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             SectionHeader(
-                "概览与接入",
-                subtitle: "把 Gemini、ChatGPT、Claude 网页端变成像 Codex 一样的 Mac 本地全能 Agent。"
+                L("概览与接入", "Overview"),
+                subtitle: L(
+                    "把 Gemini、ChatGPT、Claude 网页端变成像 Codex 一样的 Mac 本地全能 Agent。",
+                    "Turn Gemini, ChatGPT, and Claude web into a full-machine macOS local agent."
+                )
             )
 
             if !store.isInApplications && store.showApplicationsBanner {
@@ -353,7 +356,10 @@ struct OverviewView: View {
                     Image(systemName: "info.circle.fill")
                         .font(.system(size: 13))
                         .foregroundStyle(Color.accentColor)
-                    Text("建议将 MacCommander 拖入「应用程序」文件夹，确保启动命令路径固定且支持开机自启。")
+                    Text(L(
+                        "建议将 MacCommander 拖入「应用程序」文件夹，确保启动命令路径固定且支持开机自启。",
+                        "Move MacCommander to Applications to keep the CLI path stable and enable launch at login."
+                    ))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -365,7 +371,7 @@ struct OverviewView: View {
                             .foregroundStyle(.tertiary)
                     }
                     .buttonStyle(.plain)
-                    .help("关闭提示")
+                    .help(L("关闭提示", "Dismiss"))
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
@@ -391,17 +397,17 @@ struct OverviewView: View {
 
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 8) {
-                                Text(store.isAgentRunning ? "本地全能引擎运行中" : (store.agentError != nil ? "引擎启动失败" : "本地引擎已暂停"))
+                                Text(store.isAgentRunning ? L("本地全能引擎运行中", "Local Engine Running") : (store.agentError != nil ? L("引擎启动失败", "Engine Failed to Start") : L("本地引擎已暂停", "Local Engine Paused")))
                                     .font(.system(size: 14.5, weight: .semibold))
                                 StatusPill(
-                                    text: store.config.localOnly ? "纯本地" : "本地 + 远程",
+                                    text: store.config.localOnly ? L("纯本地", "Local Only") : L("本地 + 远程", "Local + Remote"),
                                     color: store.config.localOnly ? .blue : .orange,
                                     showDot: false
                                 )
                             }
                             HStack(spacing: 12) {
-                                Label("18 个工具已内置", systemImage: "wrench.and.screwdriver")
-                                Label(store.ipcOnline ? "IPC 在线" : "IPC 离线", systemImage: "dot.radiowaves.left.and.right")
+                                Label(L("18 个工具已内置", "18 built-in tools"), systemImage: "wrench.and.screwdriver")
+                                Label(store.ipcOnline ? L("IPC 在线", "IPC online") : L("IPC 离线", "IPC offline"), systemImage: "dot.radiowaves.left.and.right")
                                     .foregroundStyle(store.ipcOnline ? .green : .secondary)
                                 if let pid = store.agentPid {
                                     Text("PID \(String(pid))")
@@ -427,7 +433,7 @@ struct OverviewView: View {
                                     } else {
                                         Image(systemName: "checkmark.shield")
                                     }
-                                    Text(store.isSelfChecking ? "自检中…" : "运行自检")
+                                    Text(store.isSelfChecking ? L("自检中…", "Checking…") : L("运行自检", "Self-Check"))
                                 }
                             }
                             .disabled(store.isSelfChecking)
@@ -437,7 +443,7 @@ struct OverviewView: View {
                             } label: {
                                 Image(systemName: "arrow.clockwise")
                             }
-                            .help("重启引擎")
+                            .help(L("重启引擎", "Restart engine"))
                         }
                     }
 
@@ -452,7 +458,7 @@ struct OverviewView: View {
                         HStack(spacing: 8) {
                             Image(systemName: check.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
                                 .foregroundStyle(check.ok ? .green : .red)
-                            Text(check.ok ? "端到端自检通过" : "自检发现问题")
+                            Text(check.ok ? L("端到端自检通过", "Self-check passed") : L("自检发现问题", "Self-check failed"))
                                 .font(.system(size: 11.5, weight: .semibold))
                             Text("· \(check.summary) · \(check.latencyMs) ms")
                                 .font(.system(size: 11.5))
@@ -468,14 +474,17 @@ struct OverviewView: View {
             CardContainer {
                 VStack(alignment: .leading, spacing: 11) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("接入 Gemini / ChatGPT / Claude 网页端")
+                        Text(L("接入 Gemini / ChatGPT / Claude 网页端", "Connect Gemini, ChatGPT, or Claude Web"))
                             .font(.system(size: 13.5, weight: .semibold))
-                        Text("内置 Node 22，无需自行配置环境，复制下面命令粘贴进「本地 MCP」即可")
+                        Text(L(
+                            "内置 Node 22，无需自行配置环境，复制下面命令粘贴进「本地 MCP」即可",
+                            "Bundles Node 22 with zero setup. Copy the command below into Local MCP."
+                        ))
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                     }
 
-                    Picker("预设", selection: $store.selectedPreset) {
+                    Picker(L("预设", "Preset"), selection: $store.selectedPreset) {
                         ForEach(McpPreset.allCases) { preset in
                             Text(preset.shortTitle).tag(preset)
                         }
@@ -510,7 +519,7 @@ struct OverviewView: View {
                         } label: {
                             HStack(spacing: 5) {
                                 Image(systemName: store.copiedFeedbackKey == "cmd" ? "checkmark" : "doc.on.doc")
-                                Text(store.copiedFeedbackKey == "cmd" ? "已复制" : "复制命令")
+                                Text(store.copiedFeedbackKey == "cmd" ? L("已复制", "Copied") : L("复制命令", "Copy"))
                             }
                             .frame(minWidth: 82)
                         }
@@ -519,15 +528,15 @@ struct OverviewView: View {
                     }
 
                     HStack(spacing: 12) {
-                        stepChip("1", "打开客户端「本地 MCP」")
+                        stepChip("1", L("打开客户端「本地 MCP」", "Open Local MCP in client"))
                         Image(systemName: "chevron.right")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(.tertiary)
-                        stepChip("2", "粘贴上方启动命令")
+                        stepChip("2", L("粘贴上方启动命令", "Paste command above"))
                         Image(systemName: "chevron.right")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(.tertiary)
-                        stepChip("3", "零弹窗操控整台 Mac")
+                        stepChip("3", L("零弹窗操控整台 Mac", "Zero-popup full Mac control"))
                     }
                     .padding(.top, 2)
                 }
@@ -547,15 +556,18 @@ struct OverviewView: View {
                                 Text("Claude Desktop")
                                     .font(.system(size: 13, weight: .medium))
                                 if store.claudeDesktopConfigured {
-                                    StatusPill(text: "已写入", color: .green, showDot: false)
+                                    StatusPill(text: L("已写入", "Configured"), color: .green, showDot: false)
                                 }
                             }
-                            Text("自动备份并合并写入 claude_desktop_config.json，不影响已有 MCP")
+                            Text(L(
+                                "自动备份并合并写入 claude_desktop_config.json，不影响已有 MCP",
+                                "Backs up and merges into claude_desktop_config.json without affecting existing servers"
+                            ))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button(store.claudeDesktopConfigured ? "更新配置" : "一键写入配置") {
+                        Button(store.claudeDesktopConfigured ? L("更新配置", "Update") : L("一键写入配置", "Add to Claude")) {
                             store.installIntoClaudeDesktop(preset: store.selectedPreset)
                         }
                     }
@@ -572,9 +584,12 @@ struct OverviewView: View {
                             .frame(width: 28, height: 28)
                             .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("通用 MCP JSON 配置")
+                            Text(L("通用 MCP JSON 配置", "Generic MCP JSON"))
                                 .font(.system(size: 13, weight: .medium))
-                            Text("适用于 Cursor、Windsurf 及其他支持 stdio 的桌面端客户端")
+                            Text(L(
+                                "适用于 Cursor、Windsurf 及其他支持 stdio 的桌面端客户端",
+                                "For Cursor, Windsurf, and other desktop clients supporting stdio MCP"
+                            ))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
@@ -582,7 +597,7 @@ struct OverviewView: View {
                         Button {
                             store.copyToClipboard(store.claudeConfigJSON(for: store.selectedPreset), feedbackKey: "json")
                         } label: {
-                            Label(store.copiedFeedbackKey == "json" ? "已复制" : "复制 JSON", systemImage: store.copiedFeedbackKey == "json" ? "checkmark" : "doc.on.doc")
+                            Label(store.copiedFeedbackKey == "json" ? L("已复制", "Copied") : L("复制 JSON", "Copy JSON"), systemImage: store.copiedFeedbackKey == "json" ? "checkmark" : "doc.on.doc")
                                 .frame(minWidth: 82)
                         }
                     }
@@ -615,12 +630,15 @@ struct PermissionsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             SectionHeader(
-                "系统权限",
-                subtitle: "7 个核心工具开箱即用；授予以下两项权限后可解锁截图、键鼠与 UI 树操控。"
+                L("系统权限", "Permissions"),
+                subtitle: L(
+                    "7 个核心工具开箱即用；授予以下两项权限后可解锁截图、键鼠与 UI 树操控。",
+                    "7 core tools work out of the box. Grant these two permissions to unlock screenshots, mouse/keyboard, and UI tree control."
+                )
             )
 
             VStack(alignment: .leading, spacing: 7) {
-                Text("系统授权")
+                Text(L("系统授权", "System Access"))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 4)
@@ -630,10 +648,10 @@ struct PermissionsView: View {
                         permissionRow(
                             icon: "cursorarrow.click.2",
                             tint: .indigo,
-                            title: "辅助功能（Accessibility）",
-                            desc: "读取窗口 UI 树、后台点击按钮与模拟键盘鼠标输入。",
+                            title: L("辅助功能（Accessibility）", "Accessibility"),
+                            desc: L("读取窗口 UI 树、后台点击按钮与模拟键盘鼠标输入。", "Read window UI trees, click controls in the background, and simulate input."),
                             granted: store.accessibilityGranted,
-                            primaryLabel: "请求授权",
+                            primaryLabel: L("请求授权", "Request Access"),
                             onPrimary: { store.requestAccessibility() },
                             onSettings: { store.openAccessibilitySettings() }
                         )
@@ -644,10 +662,10 @@ struct PermissionsView: View {
                         permissionRow(
                             icon: "rectangle.dashed.badge.record",
                             tint: .pink,
-                            title: "屏幕录制（Screen Recording）",
-                            desc: "执行 mac_screenshot 截取屏幕或指定应用窗口画面。",
+                            title: L("屏幕录制（Screen Recording）", "Screen Recording"),
+                            desc: L("执行 mac_screenshot 截取屏幕或指定应用窗口画面。", "Capture the screen or specific application windows via mac_screenshot."),
                             granted: store.screenRecordingGranted,
-                            primaryLabel: "请求授权",
+                            primaryLabel: L("请求授权", "Request Access"),
                             onPrimary: { store.requestScreenRecording() },
                             onSettings: { store.openScreenRecordingSettings() }
                         )
@@ -656,7 +674,7 @@ struct PermissionsView: View {
             }
 
             VStack(alignment: .leading, spacing: 7) {
-                Text("启动选项")
+                Text(L("启动选项", "Startup"))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 4)
@@ -665,9 +683,12 @@ struct PermissionsView: View {
                     HStack(spacing: 14) {
                         IconTile(systemImage: "power", tint: .blue, size: 34)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("登录时自动启动")
+                            Text(L("登录时自动启动", "Launch at Login"))
                                 .font(.system(size: 13.5, weight: .semibold))
-                            Text("开机后自动常驻菜单栏并拉起本地 IPC 引擎，无需手动打开。")
+                            Text(L(
+                                "开机后自动常驻菜单栏并拉起本地 IPC 引擎，无需手动打开。",
+                                "Start automatically in the menu bar and boot the local IPC engine when you sign in."
+                            ))
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.secondary)
                         }
@@ -687,7 +708,10 @@ struct PermissionsView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.seal.fill")
                         .foregroundStyle(.secondary)
-                    Text("所有 18 个工具与菜单栏共享同一份 MacCommander 授权，无需给单个脚本重复授权。")
+                    Text(L(
+                        "所有 18 个工具与菜单栏共享同一份 MacCommander 授权，无需给单个脚本重复授权。",
+                        "All 18 tools and the menu bar share MacCommander's permissions—no need to authorize individual scripts."
+                    ))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -695,15 +719,15 @@ struct PermissionsView: View {
             }
 
             HStack {
-                Text("每 2 秒自动检测授权状态变化")
+                Text(L("每 2 秒自动检测授权状态变化", "Checks permission status every 2 seconds"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button {
                     store.refreshPermissionsAndStatus()
-                    store.showToast("已刷新权限状态")
+                    store.showToast(L("已刷新权限状态", "Permissions refreshed"))
                 } label: {
-                    Label("立即刷新", systemImage: "arrow.clockwise")
+                    Label(L("立即刷新", "Refresh"), systemImage: "arrow.clockwise")
                 }
             }
         }
@@ -729,13 +753,13 @@ struct PermissionsView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            StatusPill(text: granted ? "已授权" : "未授权", color: granted ? .green : .orange)
+            StatusPill(text: granted ? L("已授权", "Granted") : L("未授权", "Not Granted"), color: granted ? .green : .orange)
             if granted {
-                Button("打开设置", action: onSettings)
+                Button(L("打开设置", "Open Settings"), action: onSettings)
                     .controlSize(.regular)
             } else {
                 HStack(spacing: 8) {
-                    Button("打开设置", action: onSettings)
+                    Button(L("打开设置", "Open Settings"), action: onSettings)
                     Button(primaryLabel, action: onPrimary)
                         .buttonStyle(.borderedProminent)
                 }
@@ -754,15 +778,18 @@ struct SecurityPolicyView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .center) {
                 SectionHeader(
-                    "安全策略",
-                    subtitle: "所有本地与远程调用均受路径策略约束，保存后自动热更新。"
+                    L("安全策略", "Security"),
+                    subtitle: L(
+                        "所有本地与远程调用均受路径策略约束，保存后自动热更新。",
+                        "All local and remote calls follow these path policies. Changes hot-reload after saving."
+                    )
                 )
                 Spacer()
                 HStack(spacing: 8) {
-                    Button("恢复默认") {
+                    Button(L("恢复默认", "Reset Defaults")) {
                         store.resetSecurityDefaults()
                     }
-                    Button("保存并生效") {
+                    Button(L("保存并生效", "Save & Apply")) {
                         store.saveConfig()
                     }
                     .buttonStyle(.borderedProminent)
@@ -771,43 +798,43 @@ struct SecurityPolicyView: View {
             }
 
             pathListCard(
-                title: "允许读取目录",
+                title: L("允许读取目录", "Allowed Read Roots"),
                 keyHint: "macAllowedRoots",
                 icon: "eye",
                 tint: .blue,
                 paths: $store.config.macAllowedRoots,
-                emptyHint: "未配置允许读取目录"
+                emptyHint: L("未配置允许读取目录", "No allowed read roots configured")
             )
 
             pathListCard(
-                title: "允许写入目录",
+                title: L("允许写入目录", "Allowed Write Roots"),
                 keyHint: "macWriteRoots",
                 icon: "square.and.pencil",
                 tint: .green,
                 paths: $store.config.macWriteRoots,
-                emptyHint: "未配置允许写入目录"
+                emptyHint: L("未配置允许写入目录", "No allowed write roots configured")
             )
 
             pathListCard(
-                title: "禁止写入目录（高危保护）",
+                title: L("禁止写入目录（高危保护）", "Denied Write Roots (Protected)"),
                 keyHint: "macDenyWriteRoots",
                 icon: "lock.shield",
                 tint: .red,
                 paths: $store.config.macDenyWriteRoots,
-                emptyHint: "建议至少保护 ~/.ssh、~/.zshrc 与 ~/Library/LaunchAgents"
+                emptyHint: L("建议至少保护 ~/.ssh、~/.zshrc 与 ~/Library/LaunchAgents", "We recommend protecting at least ~/.ssh, ~/.zshrc, and ~/Library/LaunchAgents.")
             )
 
             CardContainer(padding: 14) {
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("macOS 沙盒模式")
+                        Text(L("macOS 沙盒模式", "macOS Sandbox Mode"))
                             .font(.system(size: 13, weight: .semibold))
                         Text("sandbox-exec")
                             .font(.system(size: 10.5, design: .monospaced))
                             .foregroundStyle(.tertiary)
                         Spacer()
                     }
-                    Picker("沙盒模式", selection: $store.config.macSandboxMode) {
+                    Picker(L("沙盒模式", "Sandbox Mode"), selection: $store.config.macSandboxMode) {
                         ForEach(SandboxMode.allCases) { mode in
                             Text(mode.label).tag(mode.rawValue)
                         }
@@ -816,14 +843,14 @@ struct SecurityPolicyView: View {
                     .labelsHidden()
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Text(SandboxMode(rawValue: store.config.macSandboxMode)?.hint ?? "当前使用自定义沙盒模式：\(store.config.macSandboxMode)")
+                    Text(SandboxMode(rawValue: store.config.macSandboxMode)?.hint ?? L("当前使用自定义沙盒模式：\(store.config.macSandboxMode)", "Custom sandbox mode: \(store.config.macSandboxMode)"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
 
                     if store.config.macSandboxMode == SandboxMode.sandboxExec.rawValue {
                         Divider()
                             .padding(.vertical, 2)
-                        Toggle("允许沙盒内读取钥匙串（gh / codesign 等）", isOn: $store.config.macAllowKeychainRead)
+                        Toggle(L("允许沙盒内读取钥匙串（gh / codesign 等）", "Allow Keychain reads inside sandbox (gh, codesign, etc.)"), isOn: $store.config.macAllowKeychainRead)
                             .font(.system(size: 12))
                     }
                 }
@@ -831,17 +858,20 @@ struct SecurityPolicyView: View {
 
             CardContainer(padding: 14) {
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("扩展模块与工具提示")
+                    Text(L("扩展模块与工具提示", "Extensions & Tool Hints"))
                         .font(.system(size: 13, weight: .semibold))
-                    Toggle("启用 Blender 3D 扩展工具（mac_blender）", isOn: $store.config.macEnableBlender)
+                    Toggle(L("启用 Blender 3D 扩展工具（mac_blender）", "Enable Blender 3D extension (mac_blender)"), isOn: $store.config.macEnableBlender)
                         .font(.system(size: 12))
-                    Toggle("启用扩展模型卸载工具（mac_llm）", isOn: $store.config.macEnableLlm)
+                    Toggle(L("启用扩展模型卸载工具（mac_llm）", "Enable LLM offload extension (mac_llm)"), isOn: $store.config.macEnableLlm)
                         .font(.system(size: 12))
                     Divider()
                         .padding(.vertical, 2)
-                    Toggle("客户端高危确认提示（开启后 shell / 写文件 / 桌面操作将标记 destructiveHint=true）", isOn: $store.config.macStrictToolHints)
+                    Toggle(L("客户端高危确认提示（开启后 shell / 写文件 / 桌面操作将标记 destructiveHint=true）", "Strict destructive hints (marks shell, write, and desktop tools as destructiveHint=true)"), isOn: $store.config.macStrictToolHints)
                         .font(.system(size: 12))
-                    Text("默认关闭以保持零确认窗直连；保存后客户端重新拉取工具列表即刻生效（显式传入 --profile 时以启动参数为准）。")
+                    Text(L(
+                        "默认关闭以保持零确认窗直连；保存后客户端重新拉取工具列表即刻生效（显式传入 --profile 时以启动参数为准）。",
+                        "Off by default for zero-popup direct control. Applies once the client refreshes tools (explicit --profile flags take precedence)."
+                    ))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -851,7 +881,7 @@ struct SecurityPolicyView: View {
 
     private func displayPath(_ raw: String) -> String {
         let short = store.shortenHome(raw)
-        return short == "~" ? "~（用户主目录）" : short
+        return short == "~" ? L("~（用户主目录）", "~ (Home)") : short
     }
 
     private func pathListCard(
@@ -877,7 +907,7 @@ struct SecurityPolicyView: View {
                     Button {
                         addToBinding(paths)
                     } label: {
-                        Label("添加目录", systemImage: "plus")
+                        Label(L("添加目录", "Add Folder"), systemImage: "plus")
                             .font(.system(size: 11.5))
                     }
                     .controlSize(.small)
@@ -913,7 +943,7 @@ struct SecurityPolicyView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.plain)
-                            .help("移除此路径")
+                            .help(L("移除此路径", "Remove path"))
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6.5)
@@ -934,7 +964,7 @@ struct SecurityPolicyView: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.showsHiddenFiles = true
-        panel.prompt = "选择目录"
+        panel.prompt = L("选择目录", "Choose Folder")
         if panel.runModal() == .OK, let path = panel.url?.path {
             if !binding.wrappedValue.contains(path) {
                 binding.wrappedValue.append(path)
@@ -973,11 +1003,14 @@ struct LlmProvidersView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .center) {
                 SectionHeader(
-                    "扩展模型（LLM）",
-                    subtitle: "为 mac_llm 配置本地 Ollama / LM Studio 或 OpenAI 兼容网关，热读取即时生效；\n密钥以 0600 保存并自动加入禁写保护。"
+                    L("扩展模型（LLM）", "Local LLM"),
+                    subtitle: L(
+                        "为 mac_llm 配置本地 Ollama / LM Studio 或 OpenAI 兼容网关，热读取即时生效；\n密钥以 0600 保存并自动加入禁写保护。",
+                        "Configure Ollama, LM Studio, or OpenAI-compatible gateways for mac_llm with live reload.\nKeys are saved with 0600 permissions and write-protected automatically."
+                    )
                 )
                 Spacer()
-                Button("保存配置") {
+                Button(L("保存配置", "Save")) {
                     store.saveLlmConfig()
                 }
                 .buttonStyle(.borderedProminent)
@@ -986,7 +1019,7 @@ struct LlmProvidersView: View {
 
             CardContainer(padding: 12) {
                 HStack(spacing: 8) {
-                    Text("快捷添加")
+                    Text(L("快捷添加", "Quick Add"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.secondary)
                     ForEach(LlmPreset.allCases) { preset in
@@ -1002,7 +1035,7 @@ struct LlmProvidersView: View {
                     Button {
                         store.revealLlmConfigFile()
                     } label: {
-                        Label("在 Finder 中显示", systemImage: "folder")
+                        Label(L("在 Finder 中显示", "Reveal in Finder"), systemImage: "folder")
                             .font(.system(size: 11.5))
                     }
                     .controlSize(.small)
@@ -1015,9 +1048,12 @@ struct LlmProvidersView: View {
                         Image(systemName: "sparkles")
                             .font(.system(size: 24))
                             .foregroundStyle(.purple.opacity(0.85))
-                        Text("尚未配置任何扩展模型（可选）")
+                        Text(L("尚未配置任何扩展模型（可选）", "No LLM providers configured (optional)"))
                             .font(.system(size: 13.5, weight: .semibold))
-                        Text("mac_llm 用于把大文件总结、代码审查或批量提示词卸载到本地/兼容网关。点击上方 Ollama、LM Studio 或 OpenAI 兼容即可一键添加模板。")
+                        Text(L(
+                            "mac_llm 用于把大文件总结、代码审查或批量提示词卸载到本地/兼容网关。点击上方 Ollama、LM Studio 或 OpenAI 兼容即可一键添加模板。",
+                            "mac_llm offloads large-file summaries, reviews, and batch prompts to local or compatible gateways. Click a preset above to add one."
+                        ))
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -1040,10 +1076,10 @@ struct LlmProvidersView: View {
                                 store.selectedLlmProviderId = entry.id
                             } label: {
                                 HStack(spacing: 6) {
-                                    Text(entry.name.isEmpty ? "未命名" : entry.name)
+                                    Text(entry.name.isEmpty ? L("未命名", "Untitled") : entry.name)
                                         .font(.system(size: 12, weight: isSelected ? .semibold : .regular, design: .monospaced))
                                     if isDefault {
-                                        Text("默认")
+                                        Text(L("默认", "Default"))
                                             .font(.system(size: 9.5, weight: .semibold))
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 1.5)
@@ -1097,10 +1133,10 @@ struct LlmProvidersView: View {
         return CardContainer(padding: 14) {
             VStack(alignment: .leading, spacing: 11) {
                 HStack(spacing: 8) {
-                    Text(entry.name.isEmpty ? "编辑 Provider" : entry.name)
+                    Text(entry.name.isEmpty ? L("编辑 Provider", "Edit Provider") : entry.name)
                         .font(.system(size: 13.5, weight: .semibold, design: .monospaced))
                     if isDefault {
-                        Text("默认 Provider")
+                        Text(L("默认 Provider", "Default Provider"))
                             .font(.system(size: 10, weight: .semibold))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
@@ -1109,12 +1145,12 @@ struct LlmProvidersView: View {
                     }
                     Spacer()
                     if !isDefault {
-                        Button("设为默认") {
+                        Button(L("设为默认", "Set Default")) {
                             store.setDefaultLlmProvider(name: entry.name)
                         }
                         .controlSize(.small)
                     }
-                    Button("删除", role: .destructive) {
+                    Button(L("删除", "Delete"), role: .destructive) {
                         store.deleteLlmProvider(id: entryId)
                     }
                     .controlSize(.small)
@@ -1124,16 +1160,16 @@ struct LlmProvidersView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Provider 名称")
+                        Text(L("Provider 名称", "Provider Name"))
                             .font(.system(size: 11.5, weight: .medium))
-                        TextField("例如 ollama", text: nameBinding)
+                        TextField(L("例如 ollama", "e.g. ollama"), text: nameBinding)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12, design: .monospaced))
                     }
                     .frame(maxWidth: 210)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("接口地址（baseUrl）")
+                        Text(L("接口地址（baseUrl）", "Base URL (baseUrl)"))
                             .font(.system(size: 11.5, weight: .medium))
                         TextField("http://127.0.0.1:11434/v1", text: providerBinding(id: entryId, \.baseUrl))
                             .textFieldStyle(.roundedBorder)
@@ -1142,14 +1178,14 @@ struct LlmProvidersView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("API Key（本地 Ollama / LM Studio 可留空）")
+                    Text(L("API Key（本地 Ollama / LM Studio 可留空）", "API Key (optional for local Ollama / LM Studio)"))
                         .font(.system(size: 11.5, weight: .medium))
                     HStack(spacing: 6) {
                         Group {
                             if store.showLlmApiKey {
-                                TextField("可选：填入网关 Bearer Key", text: providerBinding(id: entryId, \.apiKey))
+                                TextField(L("可选：填入网关 Bearer Key", "Optional: gateway Bearer key"), text: providerBinding(id: entryId, \.apiKey))
                             } else {
-                                SecureField("可选：填入网关 Bearer Key", text: providerBinding(id: entryId, \.apiKey))
+                                SecureField(L("可选：填入网关 Bearer Key", "Optional: gateway Bearer key"), text: providerBinding(id: entryId, \.apiKey))
                             }
                         }
                         .textFieldStyle(.roundedBorder)
@@ -1165,15 +1201,15 @@ struct LlmProvidersView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                        .help(store.showLlmApiKey ? "隐藏 API Key" : "显示 API Key")
+                        .help(store.showLlmApiKey ? L("隐藏 API Key", "Hide API Key") : L("显示 API Key", "Show API Key"))
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("默认模型（defaultModel）")
+                    Text(L("默认模型（defaultModel）", "Default Model (defaultModel)"))
                         .font(.system(size: 11.5, weight: .medium))
                     HStack(spacing: 8) {
-                        TextField("例如 qwen2.5:14b", text: providerBinding(id: entryId, \.defaultModel))
+                        TextField(L("例如 qwen2.5:14b", "e.g. qwen2.5:14b"), text: providerBinding(id: entryId, \.defaultModel))
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12, design: .monospaced))
                         Button {
@@ -1186,7 +1222,7 @@ struct LlmProvidersView: View {
                                 } else {
                                     Image(systemName: "bolt.horizontal.circle")
                                 }
-                                Text("测试连接并拉取模型")
+                                Text(L("测试连接并拉取模型", "Test & Fetch Models"))
                             }
                         }
                         .disabled(store.isTestingLlm)
@@ -1240,14 +1276,17 @@ struct LlmProvidersView: View {
                     )
                 }
 
-                DisclosureGroup("高级路由：三档模型池与回退列表（可选）", isExpanded: $store.showLlmAdvancedRouting) {
+                DisclosureGroup(L("高级路由：三档模型池与回退列表（可选）", "Advanced Routing: Model Tiers & Fallbacks (Optional)"), isExpanded: $store.showLlmAdvancedRouting) {
                     VStack(alignment: .leading, spacing: 8) {
-                        labeledMonoField("fast 档位（逗号分隔）", placeholder: "qwen2.5:7b, ...", text: providerBinding(id: entryId, \.fastTierText))
-                        labeledMonoField("balanced 档位（逗号分隔）", placeholder: "qwen2.5:14b, ...", text: providerBinding(id: entryId, \.balancedTierText))
-                        labeledMonoField("deep 档位（逗号分隔）", placeholder: "qwen2.5:32b, ...", text: providerBinding(id: entryId, \.deepTierText))
-                        labeledMonoField("fallbackModels 回退列表（逗号分隔）", placeholder: "备用模型列表", text: providerBinding(id: entryId, \.fallbackModelsText))
-                        labeledMonoField("apiKeyEnv 环境变量名（可选）", placeholder: "例如 OPENAI_API_KEY", text: providerBinding(id: entryId, \.apiKeyEnv))
-                        Text("保存时会无损保留 timeoutMs、quotaCooldownMs、maxConcurrency、minIntervalMs 与 headers 等原有高级字段。")
+                        labeledMonoField(L("fast 档位（逗号分隔）", "fast tier (comma-separated)"), placeholder: "qwen2.5:7b, ...", text: providerBinding(id: entryId, \.fastTierText))
+                        labeledMonoField(L("balanced 档位（逗号分隔）", "balanced tier (comma-separated)"), placeholder: "qwen2.5:14b, ...", text: providerBinding(id: entryId, \.balancedTierText))
+                        labeledMonoField(L("deep 档位（逗号分隔）", "deep tier (comma-separated)"), placeholder: "qwen2.5:32b, ...", text: providerBinding(id: entryId, \.deepTierText))
+                        labeledMonoField(L("fallbackModels 回退列表（逗号分隔）", "fallbackModels (comma-separated)"), placeholder: L("备用模型列表", "Fallback model IDs"), text: providerBinding(id: entryId, \.fallbackModelsText))
+                        labeledMonoField(L("apiKeyEnv 环境变量名（可选）", "apiKeyEnv environment variable (optional)"), placeholder: L("例如 OPENAI_API_KEY", "e.g. OPENAI_API_KEY"), text: providerBinding(id: entryId, \.apiKeyEnv))
+                        Text(L(
+                            "保存时会无损保留 timeoutMs、quotaCooldownMs、maxConcurrency、minIntervalMs 与 headers 等原有高级字段。",
+                            "Saving preserves existing advanced fields such as timeoutMs, quotaCooldownMs, maxConcurrency, minIntervalMs, and headers."
+                        ))
                             .font(.system(size: 10.5))
                             .foregroundStyle(.tertiary)
                     }
@@ -1278,8 +1317,11 @@ struct RemoteGatewayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(
-                "远程网关",
-                subtitle: "不经第三方服务器 —— 默认纯本地；如需异地接入，可连你自己在 VPS 上部署的私人网关。"
+                L("远程网关", "Remote Gateway"),
+                subtitle: L(
+                    "不经第三方服务器 —— 默认纯本地；如需异地接入，可连你自己在 VPS 上部署的私人网关。",
+                    "No third-party servers. Local-only by default, or connect to your own self-hosted VPS gateway."
+                )
             )
 
             // Privacy Guarantee Banner + Toggle
@@ -1288,14 +1330,14 @@ struct RemoteGatewayView: View {
                     .font(.system(size: 19))
                     .foregroundStyle(store.config.localOnly ? Color.green : Color.orange)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(store.config.localOnly ? "远程网关已关闭（当前纯本地模式）" : "远程网关已启用")
+                    Text(store.config.localOnly ? L("远程网关已关闭（当前纯本地模式）", "Remote Gateway Disabled (Local Only)") : L("远程网关已启用", "Remote Gateway Enabled"))
                         .font(.system(size: 13, weight: .semibold))
-                    Text(store.config.localOnly ? "所有命令、文件与截图仅在本机进程间传递，零数据外传。" : "将通过下方 HTTPS / WSS 地址连接你的私人 VPS 网关。")
+                    Text(store.config.localOnly ? L("所有命令、文件与截图仅在本机进程间传递，零数据外传。", "All commands, files, and screenshots stay strictly on this Mac.") : L("将通过下方 HTTPS / WSS 地址连接你的私人 VPS 网关。", "Connects to the private VPS gateway configured below over HTTPS / WSS."))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Toggle("启用远程网关", isOn: Binding(
+                Toggle(L("启用远程网关", "Enable Remote Gateway"), isOn: Binding(
                     get: { !store.config.localOnly },
                     set: { store.config.localOnly = !$0 }
                 ))
@@ -1317,7 +1359,7 @@ struct RemoteGatewayView: View {
             CardContainer(padding: 14) {
                 VStack(alignment: .leading, spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("HTTPS 网关地址（publicUrl）")
+                        Text(L("HTTPS 网关地址（publicUrl）", "HTTPS Gateway URL (publicUrl)"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(store.config.localOnly ? .secondary : .primary)
                         ZStack(alignment: .leading) {
@@ -1336,11 +1378,11 @@ struct RemoteGatewayView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("通信密钥（macAgentKey，至少 43 位）")
+                            Text(L("通信密钥（macAgentKey，至少 43 位）", "Agent Key (macAgentKey, min 43 chars)"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(store.config.localOnly ? .secondary : .primary)
                             Spacer()
-                            Button("生成 48 位密钥") {
+                            Button(L("生成密钥", "Generate Key")) {
                                 store.generateRandomKey()
                             }
                             .controlSize(.small)
@@ -1357,7 +1399,7 @@ struct RemoteGatewayView: View {
                                 .textFieldStyle(.roundedBorder)
                                 .font(.system(size: 12, design: .monospaced))
                                 if store.config.macAgentKey.isEmpty {
-                                    Text("粘贴或点击上方生成密钥")
+                                    Text(L("粘贴或点击上方「生成密钥」", "Paste or click Generate Key above"))
                                         .font(.system(size: 12))
                                         .foregroundStyle(Color(nsColor: .placeholderTextColor))
                                         .padding(.leading, 8)
@@ -1371,20 +1413,20 @@ struct RemoteGatewayView: View {
                                 Image(systemName: store.showAgentKey ? "eye.slash" : "eye")
                                     .foregroundStyle(.secondary)
                             }
-                            .help(store.showAgentKey ? "隐藏密钥" : "显示密钥")
+                            .help(store.showAgentKey ? L("隐藏密钥", "Hide Key") : L("显示密钥", "Show Key"))
                         }
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("传输协议")
+                        Text(L("传输协议", "Transport"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(store.config.localOnly ? .secondary : .primary)
-                        Picker("传输协议", selection: Binding(
+                        Picker(L("传输协议", "Transport"), selection: Binding(
                             get: { store.config.transport == "http" ? "http" : "websocket" },
                             set: { store.config.transport = $0 }
                         )) {
-                            Text("WebSocket /agent/ws（推荐）").tag("websocket")
-                            Text("HTTP 轮询回退").tag("http")
+                            Text(L("WebSocket（推荐）", "WebSocket (Recommended)")).tag("websocket")
+                            Text(L("HTTP 轮询回退", "HTTP Polling Fallback")).tag("http")
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -1395,11 +1437,11 @@ struct RemoteGatewayView: View {
                         .padding(.top, 2)
 
                     HStack {
-                        Text(store.config.localOnly ? "打开上方开关即可编辑并启用远程网关" : "保存后自动重启引擎以切换连接模式")
+                        Text(store.config.localOnly ? L("打开上方开关即可编辑并启用远程网关", "Toggle the switch above to configure and enable remote access") : L("保存后自动重启引擎以切换连接模式", "Saving restarts the engine to apply the connection mode"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("保存配置") {
+                        Button(L("保存配置", "Save")) {
                             store.saveConfig(restartIfNeeded: true)
                         }
                         .buttonStyle(.borderedProminent)
@@ -1413,9 +1455,12 @@ struct RemoteGatewayView: View {
             CardContainer(padding: 14) {
                 VStack(alignment: .leading, spacing: 9) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("让你的 AI 在 VPS 上部署私人网关")
+                        Text(L("让你的 AI 在 VPS 上部署私人网关", "Deploy a Private Gateway with Your AI"))
                             .font(.system(size: 13, weight: .semibold))
-                        Text("将以下提示词发给有服务器权限的 AI 助手，即可按协议文档自动搭好网关。")
+                        Text(L(
+                            "将以下提示词发给有服务器权限的 AI 助手，即可按协议文档自动搭好网关。",
+                            "Send this prompt to an AI assistant with VPS access to set up your gateway automatically."
+                        ))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -1440,7 +1485,7 @@ struct RemoteGatewayView: View {
                         Button {
                             store.copyToClipboard(store.remoteDeployPrompt, feedbackKey: "prompt")
                         } label: {
-                            Label(store.copiedFeedbackKey == "prompt" ? "已复制提示词" : "复制部署提示词", systemImage: store.copiedFeedbackKey == "prompt" ? "checkmark" : "doc.on.doc")
+                            Label(store.copiedFeedbackKey == "prompt" ? L("已复制提示词", "Prompt Copied") : L("复制部署提示词", "Copy Deploy Prompt"), systemImage: store.copiedFeedbackKey == "prompt" ? "checkmark" : "doc.on.doc")
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(store.copiedFeedbackKey == "prompt" ? .green : .accentColor)
@@ -1448,7 +1493,7 @@ struct RemoteGatewayView: View {
                         Button {
                             store.openRemoteDocs()
                         } label: {
-                            Label("查看协议文档", systemImage: "safari")
+                            Label(L("查看协议文档", "View Protocol Docs"), systemImage: "safari")
                         }
                         Spacer()
                     }
@@ -1478,7 +1523,7 @@ struct MenuBarPopoverView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("MacCommander")
                         .font(.system(size: 13.5, weight: .semibold))
-                    Text(store.config.localOnly ? "纯本地模式 · 18 工具" : "本地 + 远程模式")
+                    Text(store.config.localOnly ? L("纯本地模式 · 18 工具", "Local Only · 18 Tools") : L("本地 + 远程模式", "Local + Remote"))
                         .font(.system(size: 10.5))
                         .foregroundStyle(.secondary)
                 }
@@ -1491,7 +1536,7 @@ struct MenuBarPopoverView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: store.copiedFeedbackKey == "popover_cmd" ? "checkmark" : "doc.on.doc")
-                    Text(store.copiedFeedbackKey == "popover_cmd" ? "已复制启动命令" : "复制本地 MCP 启动命令")
+                    Text(store.copiedFeedbackKey == "popover_cmd" ? L("已复制启动命令", "Command Copied") : L("复制本地 MCP 启动命令", "Copy Local MCP Command"))
                         .font(.system(size: 12, weight: .medium))
                 }
                 .frame(maxWidth: .infinity)
@@ -1501,9 +1546,9 @@ struct MenuBarPopoverView: View {
             .tint(store.copiedFeedbackKey == "popover_cmd" ? .green : .accentColor)
 
             VStack(spacing: 7) {
-                popoverStatusRow("本地引擎 & IPC", ok: store.isAgentRunning && store.ipcOnline, okText: "在线", failText: store.didPauseByUser ? "已暂停" : "未就绪")
-                popoverStatusRow("辅助功能权限", ok: store.accessibilityGranted, okText: "已授权", failText: "未授权")
-                popoverStatusRow("屏幕录制权限", ok: store.screenRecordingGranted, okText: "已授权", failText: "未授权")
+                popoverStatusRow(L("本地引擎 & IPC", "Engine & IPC"), ok: store.isAgentRunning && store.ipcOnline, okText: L("在线", "Online"), failText: store.didPauseByUser ? L("已暂停", "Paused") : L("未就绪", "Not Ready"))
+                popoverStatusRow(L("辅助功能权限", "Accessibility"), ok: store.accessibilityGranted, okText: L("已授权", "Granted"), failText: L("未授权", "Not Granted"))
+                popoverStatusRow(L("屏幕录制权限", "Screen Recording"), ok: store.screenRecordingGranted, okText: L("已授权", "Granted"), failText: L("未授权", "Not Granted"))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
@@ -1515,22 +1560,22 @@ struct MenuBarPopoverView: View {
             Divider()
 
             VStack(spacing: 2) {
-                popoverMenuButton("打开控制中心\u{2026}", icon: "macwindow", shortcut: "⌘,") {
+                popoverMenuButton(L("打开控制中心\u{2026}", "Open Control Center\u{2026}"), icon: "macwindow", shortcut: "⌘,") {
                     onOpenMain()
                 }
-                popoverMenuButton(store.isAgentRunning ? "暂停控制" : "恢复控制", icon: store.isAgentRunning ? "pause.circle" : "play.circle") {
+                popoverMenuButton(store.isAgentRunning ? L("暂停引擎", "Pause Engine") : L("恢复引擎", "Resume Engine"), icon: store.isAgentRunning ? "pause.circle" : "play.circle") {
                     if store.isAgentRunning {
                         store.stopAgent(userInitiated: true)
                     } else {
                         store.startAgent()
                     }
                 }
-                popoverMenuButton("重启引擎", icon: "arrow.clockwise") {
+                popoverMenuButton(L("重启引擎", "Restart Engine"), icon: "arrow.clockwise") {
                     store.restartAgent()
                 }
                 Divider()
                     .padding(.vertical, 3)
-                popoverMenuButton("退出 MacCommander", icon: "power", shortcut: "⌘Q", destructive: true) {
+                popoverMenuButton(L("退出 MacCommander", "Quit MacCommander"), icon: "power", shortcut: "⌘Q", destructive: true) {
                     store.terminateOnQuit()
                     NSApp.terminate(nil)
                 }

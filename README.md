@@ -25,6 +25,10 @@
   <img src="assets/banner.svg" width="100%" alt="MacCommander — 把 Gemini、ChatGPT、Claude 网页端变成你的 Mac 本地全能 Agent" />
 </p>
 
+<p align="center">
+  <img src="assets/moat-zh.svg" width="100%" alt="MacCommander 四大核心护城河：内核级 sandbox-exec 沙盒、Chrome V2.1 防误点护栏、全局双击 Esc 急停、原生 SwiftUI Mac App" />
+</p>
+
 市面上的网页端与对话端 AI（Gemini、ChatGPT、Claude）越来越强，却始终被关在对话框里——要么完全碰不到本机，要么最多只允许挂载单个文件夹；而 GitHub 上大多数 MCP 要么功能残缺、要么依赖繁重、要么每一步都弹确认窗打断你。
 
 **MacCommander 不只是一个 MCP，而是把网页端/对话端直接升级成你的本地 Agent**（就像把 Codex / Claude Code 的本机执行力装进网页对话框）：只要填一行启动命令，AI 就能把“手”直接伸进整台 Mac——按你的路径策略管理全盘文件、执行持久化终端命令、操控 Chrome 浏览器与原生桌面应用。全程 **零确认窗、零 npm install**，默认纯本地直连；同时内置 **自建远程 MCP 协议**，需要异地操控时，直接让你的 AI 在你自己的 VPS 上一键部署私人网关即可。
@@ -38,13 +42,14 @@
 
 ### 方式一：双击安装原生 Mac App（推荐）
 
-直接前往 **[GitHub Releases 下载 `MacCommander-1.2.0-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
+直接前往 **[GitHub Releases 下载 `MacCommander-1.2.1-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
 
 - **内置 Node 22**，零环境依赖，无需自己装 Node / Homebrew。
 - **开箱自带全部 18 个工具**（含原生截图、键鼠、AX 桌面自动化与菜单栏 Logo），不再缺少桌面辅助程序。
 - **v1.1.0 内置常驻桌面引擎**：`ScreenCaptureKit` 高速截屏（macOS 14+，低版本自动回退）、UTF-16 安全分块输入（根治 `mac_type` 20 字符截断）、`drag` / `batch` 多步连发、全局双击 `Esc` 急停、用户鼠标礼让与光标自动归位。
 - **v1.1.1 安全纵深加固 + 原生扩展模型设置**：新增「扩展模型（LLM）」原生设置页（Ollama / LM Studio / OpenAI 兼容预设与在线测连拉模）、统一共享 `denyRead` 敏感目录保护（含 APFS 大小写与符号链接防御）、`dataDir` 整目录读写封锁、`mac_code` 非 Python `Parent.method` 作用域消歧、UID 隔离专属 `tempDir` 与 `mac_shell` 后台首包 `stdout`/`stderr` 分离。
 - **v1.2.0 冲星分发 + 可插拔模块与精确标注**：补全 18 工具的 `readOnlyHint`/`openWorldHint`（默认保持零确认窗，支持 `--strict-hints` 或 App 安全页一键开启高危确认）；`mac_read_file` 支持 `paths` 批量读与负 `offset` 倒序尾读；新增 `--profile core` 与 App 内 `mac_blender`/`mac_llm` 开关；提供 `server.json`、Homebrew Tap 与 `npx` 一键接入。
+- **v1.2.1 系统语言自动中英适配 + 四大护城河动图**：MacCommander.app 与菜单栏弹窗零冗余开关自动跟随 macOS 系统语言（英文系统默认纯英文界面，中文系统默认中文），DMG 安装背景图升级中英双语，首页第二排新增四大核心护城河动态图解。
 - **可视化权限引导 + 目录白名单 + 一键复制启动命令 / 一键写入 Claude Desktop**。
 - 首次打开若 macOS 提示「无法验证开发者」（当前为免费 ad-hoc 签名版），可在 **系统设置 → 隐私与安全性** 点击 **仍要打开**，或在终端执行一次 `xattr -cr /Applications/MacCommander.app`。
 - 开发者也可随时从源码本地构建：`bash scripts/build-dmg.sh`。
@@ -117,7 +122,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ```yaml
 name: MacCommander
-version: "1.2.0"
+version: "1.2.1"
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
   - Turn Gemini / ChatGPT / Claude web & chat AI into a full-machine

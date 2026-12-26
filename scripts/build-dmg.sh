@@ -93,6 +93,7 @@ swiftc -O -target "${ARCH}-apple-macosx13.0" \
   -framework SwiftUI -framework AppKit -framework ApplicationServices \
   -framework ImageIO -framework ServiceManagement -framework Security \
   -framework ScreenCaptureKit -framework UniformTypeIdentifiers \
+  "$REPO_DIR/desktop-app/Sources/L10n.swift" \
   "$REPO_DIR/desktop-app/Sources/NativeDesktopDaemon.swift" \
   "$REPO_DIR/desktop-app/Sources/DesktopHelper.swift" \
   "$REPO_DIR/desktop-app/Sources/Models.swift" \
@@ -149,7 +150,12 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key>
-  <string>zh_CN</string>
+  <string>en</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>zh-Hans</string>
+  </array>
   <key>CFBundleDisplayName</key>
   <string>MacCommander</string>
   <key>CFBundleExecutable</key>
@@ -218,14 +224,14 @@ cat > "$WORK_DIR/dmg-bg.html" <<EOF
     display: flex; align-items: center; justify-content: center;
   }
   .footer {
-    position: absolute; bottom: 26px; left: 0; right: 0; text-align: center;
+    position: absolute; bottom: 26px; left: 0; right: 0; padding: 0 24px; text-align: center;
     font-size: 11px; color: #64748B;
   }
 </style>
 </head>
 <body>
   <div class="title">MacCommander</div>
-  <div class="sub">拖入「应用程序」文件夹即可安装 · 内置 Node 22，开箱即用</div>
+  <div class="sub">Drag to Applications to install · Bundles Node 22 · 拖入「应用程序」即可使用</div>
   <div class="arrow-wrap">
     <svg width="128" height="44" viewBox="0 0 128 44" fill="none">
       <defs>
@@ -238,7 +244,7 @@ cat > "$WORK_DIR/dmg-bg.html" <<EOF
       <path d="M 98 10 L 114 22 L 98 34" stroke="#4F46E5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </div>
-  <div class="footer">v${VERSION} · 首次打开若提示未验证开发者，可在系统设置「隐私与安全性」中点击「仍要打开」</div>
+  <div class="footer">v${VERSION} · If blocked on first launch: System Settings → Privacy &amp; Security（「隐私与安全性 → 仍要打开」）</div>
 </body>
 </html>
 EOF

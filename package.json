@@ -1,6 +1,6 @@
 {
   "name": "maccommander",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "mcpName": "io.github.shencanming/maccommander",
   "description": "Full-machine macOS Local Agent MCP with kernel sandbox-exec isolation, Chrome V2.1 anti-misclick guards, and global double-Esc killswitch — zero popups, zero npm install.",
   "homepage": "https://github.com/shencanming/MacCommander#readme",

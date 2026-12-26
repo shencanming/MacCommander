@@ -15,7 +15,7 @@ const TRACE_FILE_RE = /^local-mcp-trace-(\d{4}-\d{2}-\d{2})\.log$/;
 const TRACE_RETENTION_DAYS = 7;
 const SYS_CODE_RE = /^E[A-Z0-9_]{1,15}$/;
 const KNOWN_SYS_CODES_RE = /\b(ENOENT|EACCES|EPERM|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|ECONNRESET|EISDIR|ENOTDIR|ENOSPC|EROFS|EEXIST|EBUSY|EMFILE|EPIPE)\b/;
-const SERVER_INFO = { name: 'maccommander', version: '1.2.0' };
+const SERVER_INFO = { name: 'maccommander', version: '1.2.1' };
 const HELPER_PATH = process.env.PRIVATE_MCP_DESKTOP_HELPER || path.join(dataDir, 'Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop');
 
 export const MAX_BLOCKING_WAIT_MS = 15000;

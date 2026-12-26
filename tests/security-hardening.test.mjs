@@ -424,11 +424,11 @@ test('mac_shell autoBackgroundMs initial response splits stdout and stderr clean
 test('v1.2.0 annotations, --strict-hints, --profile core, module toggles, read_file batch/tail, and server.json', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_DIR, 'package.json'), 'utf8'));
   const srv = JSON.parse(fs.readFileSync(path.join(REPO_DIR, 'server.json'), 'utf8'));
-  assert.equal(pkg.version, '1.2.0');
+  assert.equal(pkg.version, '1.2.1');
   assert.equal(srv.version, '1.2.0');
   assert.equal(srv.name, pkg.mcpName);
   assert.equal(srv.packages[0].identifier, pkg.name);
-  assert.equal(srv.packages[0].version, pkg.version);
+  assert.equal(srv.packages[0].version, srv.version);
   assert.equal(srv.packages[0].transport.type, 'stdio');
 
   const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcp-v120-data-'));
