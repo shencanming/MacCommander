@@ -638,7 +638,7 @@ async function executeCore(tool,args,helper,context={}){
    }catch(e){recentLogs={error:e.message};}
   }
   const {nativeDaemon:_dupNativeDaemon,...cleanNativeStatus}=nativeStatus||{};
-  return text({...cleanNativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,denyReadRoots:accessPolicy.denyReadRoots,tempDir:resolvedTempDir,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
+  return text({...cleanNativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.1',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,denyReadRoots:accessPolicy.denyReadRoots,tempDir:resolvedTempDir,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
  }
  const res=await execNativeDesktop(helper,native,args,15000);
  return text(res);

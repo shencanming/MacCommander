@@ -199,7 +199,7 @@ test('mac-agent mac_status degrades gracefully when helper is missing', async ()
   assert.equal(payload.desktopHelperAvailable, false);
   assert.equal(payload.desktopHelperPath, '/nonexistent/private-mcp-desktop');
   assert.equal(typeof payload.axActionAvailable, 'boolean');
-  assert.equal(payload.agentVersion, '1.1.0');
+  assert.equal(payload.agentVersion, '1.1.1');
   assert.equal(payload.callRestrictionsEnabled, undefined);
 });
 

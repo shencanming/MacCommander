@@ -38,11 +38,12 @@ Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet rema
 
 ### Option 1: Native Mac App (Recommended, Double-Click `.dmg`)
 
-Download **[`MacCommander-1.1.0-arm64.dmg` from GitHub Releases](https://github.com/shencanming/MacCommander/releases/latest)** (Apple Silicon, macOS 13+), open it, and drag **MacCommander** into **Applications**:
+Download **[`MacCommander-1.1.1-arm64.dmg` from GitHub Releases](https://github.com/shencanming/MacCommander/releases/latest)** (Apple Silicon, macOS 13+), open it, and drag **MacCommander** into **Applications**:
 
 - **Bundled Node 22** — zero prerequisites, no Homebrew or Node install required.
 - **All 18 tools ready out of the box** (including native screenshot, mouse/keyboard, AX desktop automation, and Menu Bar Logo).
 - **v1.1.0 Built-in Native Desktop Engine**: `ScreenCaptureKit` capture (macOS 14+, with `screencapture` fallback), UTF-16 safe chunked typing (fixes 20-char `mac_type` truncation), `drag` / `batch` multi-step actions, global double-`Esc` emergency killswitch, and user-mouse idle yield & safe cursor restore.
+- **v1.1.1 Security Hardening + Native LLM Settings**: Native SwiftUI LLM provider settings tab (Ollama / LM Studio / OpenAI-compatible presets with live `/models` test), unified `denyRead` across file tools and `sandbox-exec` (with APFS case-insensitivity and symlink guards), whole-`dataDir` read/write sealing, non-Python `Parent.method` disambiguation in `mac_code`, per-UID isolated `tempDir`, and split `stdout`/`stderr` on `mac_shell` auto-backgrounding.
 - **Visual permissions guide, folder policy editor, one-click command copy, and one-click Claude Desktop setup.**
 - Because this initial release uses free ad-hoc signing, if macOS Gatekeeper warns on first launch, click **Open Anyway** in **System Settings → Privacy & Security**, or run `xattr -cr /Applications/MacCommander.app` once.
 - Developers can also build locally from source via `bash scripts/build-dmg.sh`.
@@ -106,7 +107,7 @@ Full protocol specification (`agent.json` validation, `/agent/ws` JSON frames, h
 
 ```yaml
 name: MacCommander
-version: "1.1.0"
+version: "1.1.1"
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
   - Turn Gemini / ChatGPT / Claude web & chat AI into a full-machine
