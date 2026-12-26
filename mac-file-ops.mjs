@@ -3,6 +3,7 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
+import {canonicalPath as canonicalSync, within} from './mac-sandbox.mjs';
 
 const text = value => ({content: [{type: 'text', text: JSON.stringify(value)}]});
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -251,6 +252,8 @@ export function createMacFileService({
   backupDir,
   resolveExistingPath,
   resolveWritePath,
+  isPathReadDenied = async () => false,
+  getDenyReadRoots = () => [],
   withPathLock = (_paths, fn) => fn(),
   maxTextBytes = 2 * 1024 * 1024,
   maxBinaryBytes = 8 * 1024 * 1024,
@@ -261,6 +264,35 @@ export function createMacFileService({
     throw Error('Mac file service requires path resolvers.');
   }
   if (typeof backupDir !== 'string' || !backupDir) throw Error('Mac file service requires a backup directory.');
+
+  const escapeRgGlob = value => value.replace(/([\\*?[\]{}!])/g, '\\$1');
+  const buildDenyReadHelpers = searchRoot => {
+    const canonicalRoot = canonicalSync(searchRoot);
+    const denied = [];
+    for (const raw of (typeof getDenyReadRoots === 'function' ? getDenyReadRoots() : [])) {
+      if (typeof raw !== 'string' || !path.isAbsolute(raw)) continue;
+      denied.push(path.resolve(raw));
+      denied.push(canonicalSync(raw));
+    }
+    const uniqueDenied = [...new Set(denied)];
+    const globFlag = process.platform === 'darwin' ? '--iglob' : '--glob';
+    const globs = [];
+    for (const d of uniqueDenied) {
+      if (within(canonicalRoot, d) && d !== canonicalRoot) {
+        const rel = path.relative(canonicalRoot, d).split(path.sep).join('/');
+        if (rel) {
+          const esc = escapeRgGlob(rel);
+          globs.push(globFlag, `!${esc}`, globFlag, `!${esc}/**`);
+        }
+      }
+    }
+    const isDeniedSync = candidate => {
+      const absCand = path.resolve(searchRoot, candidate);
+      const canCand = canonicalSync(absCand);
+      return uniqueDenied.some(d => within(d, absCand) || within(d, canCand));
+    };
+    return {globs, isDeniedSync};
+  };
 
   const backupExisting = async (target, mode) => {
     let stat;
@@ -308,7 +340,7 @@ export function createMacFileService({
     const includeHidden = args.includeHidden === true;
     const rootStat = await fs.stat(root);
     const files = [];
-    const skipped = {binary: 0, large: 0, hidden: 0, symlink: 0, nonUtf8: 0};
+    const skipped = {binary: 0, large: 0, hidden: 0, symlink: 0, nonUtf8: 0, denied: 0};
     let totalBytes = 0;
 
     const visit = async (directory, depth) => {
@@ -320,6 +352,10 @@ export function createMacFileService({
         const relative = path.relative(root, absolute);
         if (!includeHidden && hiddenPath(relative)) {
           skipped.hidden++;
+          continue;
+        }
+        if (await isPathReadDenied(absolute)) {
+          skipped.denied++;
           continue;
         }
         if (entry.isSymbolicLink()) {
@@ -976,6 +1012,10 @@ export function createMacFileService({
           skipped.hidden++;
           continue;
         }
+        if (await isPathReadDenied(absolute)) {
+          skipped.denied = (skipped.denied || 0) + 1;
+          continue;
+        }
         if (entry.isSymbolicLink()) {
           skipped.symlink++;
           continue;
@@ -1013,12 +1053,14 @@ export function createMacFileService({
   };
 
   const runRipgrepSearch = (rgPath, session) => {
-    const {root, query, mode, caseSensitive, rawGlob, maxResults, maxDepth, contextLines, includeHidden} = session.opts;
+    const {root, query, mode, caseSensitive, rawGlob, maxResults, maxDepth, contextLines, includeHidden, skipped} = session.opts;
+    const {globs: denyGlobs, isDeniedSync} = buildDenyReadHelpers(root);
     const rgArgs = ['--json', '--max-filesize', String(maxSearchFileBytes), '--max-depth', String(maxDepth + 1)];
     if (mode === 'literal') rgArgs.push('--fixed-strings');
     if (!caseSensitive) rgArgs.push('--ignore-case');
     if (includeHidden) rgArgs.push('--hidden');
     if (rawGlob) rgArgs.push('--glob', rawGlob);
+    if (denyGlobs.length) rgArgs.push(...denyGlobs);
     if (contextLines > 0) rgArgs.push('-C', String(contextLines));
     rgArgs.push('--', query, root);
 
@@ -1036,9 +1078,14 @@ export function createMacFileService({
           const msg = JSON.parse(line);
           if (msg.type === 'match' && session.matches.length < maxResults) {
             const d = msg.data;
+            const matchPath = d.path?.text || root;
+            if (isDeniedSync(matchPath)) {
+              if (skipped) skipped.denied = (skipped.denied || 0) + 1;
+              continue;
+            }
             const sub = d.submatches?.[0];
             session.matches.push({
-              path: d.path?.text || root,
+              path: matchPath,
               line: d.line_number || 1,
               column: (sub?.start ?? 0) + 1,
               preview: preview((d.lines?.text || '').replace(/\n$/, ''))
@@ -1087,7 +1134,7 @@ export function createMacFileService({
     const pageLimit = Number.isInteger(args.limit) ? Math.max(1, Math.min(500, args.limit)) : 50;
     const waitMs = Number.isInteger(args.waitMs) ? Math.max(0, Math.min(5000, args.waitMs)) : 350;
     const rawGlob = typeof args.glob === 'string' && args.glob ? args.glob : null;
-    const skipped = {binary: 0, large: 0, hidden: 0, symlink: 0, nonUtf8: 0};
+    const skipped = {binary: 0, large: 0, hidden: 0, symlink: 0, nonUtf8: 0, denied: 0};
     const session = {
       id: randomUUID(),
       path: root,

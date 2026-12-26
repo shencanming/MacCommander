@@ -166,17 +166,19 @@ export function createMacProcessManager({
       session.combined.append('Process error: ' + error.message + '\n');
       notify(session);
     });
-    const finalize = (code, signal) => {
+    child.on('exit', (code, signal) => {
       session.exitCode = code;
       session.signal = signal;
+    });
+    child.on('close', (code, signal) => {
+      session.exitCode = code ?? session.exitCode;
+      session.signal = signal ?? session.signal;
       if (session.status === 'running') {
-        session.status = signal ? 'terminated' : code === 0 ? 'exited' : 'failed';
+        session.status = session.signal ? 'terminated' : session.exitCode === 0 ? 'exited' : 'failed';
       }
       session.endedAt ||= new Date(now()).toISOString();
       notify(session);
-    };
-    child.on('exit', finalize);
-    child.on('close', finalize);
+    });
     return publicSession(session);
   };
 
@@ -364,5 +366,22 @@ export function createMacProcessManager({
     }
   };
 
-  return {start, output, wait, input, terminate, remove, list, closeAll};
+  const snapshot = ({sessionId, maxBytes = 262144} = {}) => {
+    const session = get(sessionId);
+    const limit = Math.max(1, Number(maxBytes) || 262144);
+    const outPage = session.stdout.read(0, limit);
+    const errPage = session.stderr.read(0, limit);
+    return {
+      ...publicSession(session),
+      stdout: outPage.data,
+      stderr: errPage.data,
+      stdoutCursor: outPage.nextCursor,
+      stderrCursor: errPage.nextCursor,
+      nextCursor: session.combined.totalBytes,
+      stdoutTruncated: outPage.truncated,
+      stderrTruncated: errPage.truncated
+    };
+  };
+
+  return {start, output, wait, snapshot, input, terminate, remove, list, closeAll};
 }

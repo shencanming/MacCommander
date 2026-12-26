@@ -3,23 +3,55 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 const quoteProfile = value => String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-const canonicalPath = value => {
+const normalizeForCompare = p => (process.platform === 'darwin' ? p.toLowerCase() : p);
+export const canonicalPath = (value, depth = 0) => {
   const resolved = path.resolve(value);
+  if (depth > 16) return resolved;
   let ancestor = resolved;
   while (true) {
     try {
       const realAncestor = fs.realpathSync(ancestor);
       return path.join(realAncestor, path.relative(ancestor, resolved));
     } catch (error) {
-      if (error?.code !== 'ENOENT' && error?.code !== 'EACCES' && error?.code !== 'EPERM') return resolved;
+      if (error?.code === 'ENOENT') {
+        try {
+          const st = fs.lstatSync(ancestor);
+          if (st.isSymbolicLink()) {
+            const linkTarget = fs.readlinkSync(ancestor);
+            const resolvedLink = path.resolve(path.dirname(ancestor), linkTarget);
+            const tail = path.relative(ancestor, resolved);
+            return canonicalPath(tail ? path.join(resolvedLink, tail) : resolvedLink, depth + 1);
+          }
+        } catch (lstatErr) {
+          if (lstatErr?.code !== 'ENOENT') return resolved;
+        }
+      } else if (error?.code !== 'EACCES' && error?.code !== 'EPERM') {
+        return resolved;
+      }
       const parent = path.dirname(ancestor);
       if (parent === ancestor) return resolved;
       ancestor = parent;
     }
   }
 };
-const within = (root, target) =>
-  target === root || target.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
+export const within = (root, target) => {
+  const r = normalizeForCompare(root);
+  const t = normalizeForCompare(target);
+  return t === r || t.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
+};
+
+export function defaultSensitiveReadRoots({ allowKeychainRead = false, dataDir = null } = {}) {
+  const home = os.homedir();
+  const list = [
+    path.join(home, '.ssh'),
+    path.join(home, '.aws'),
+    path.join(home, '.config', 'gcloud'),
+    path.join(home, '.gnupg'),
+    ...(allowKeychainRead ? [] : [path.join(home, 'Library', 'Keychains')]),
+    ...(typeof dataDir === 'string' && path.isAbsolute(dataDir) ? [dataDir] : [])
+  ];
+  return [...new Set(list.map(canonicalPath))];
+}
 
 function normalizeMode(value) {
   const mode = typeof value === 'string' ? value.trim().toLowerCase() : 'off';
@@ -43,6 +75,9 @@ export function createMacSandbox({
   allowedRoots = [os.homedir()],
   writeRoots = allowedRoots,
   denyWriteRoots = [],
+  denyReadRoots = [],
+  dataDir = null,
+  tempRoots = [],
   network = 'allow',
   allowKeychainRead = false,
   dockerImage = 'node:22-alpine',
@@ -59,27 +94,26 @@ export function createMacSandbox({
       throw Error(`Sandbox write root is not covered by an allowed read root: ${root}`);
     }
   }
-  const deniedWrites = normalizeRoots(denyWriteRoots, 'denyWriteRoots');
+  const protectedDataDir = typeof dataDir === 'string' && path.isAbsolute(dataDir) ? [dataDir] : [];
+  const deniedWrites = normalizeRoots([...denyWriteRoots, ...protectedDataDir], 'denyWriteRoots');
   const networkMode = network === 'none' ? 'none' : 'allow';
   const containerNetwork = dockerNetwork === 'bridge' ? 'bridge' : 'none';
-  const tempRoots = [...new Set([os.tmpdir(), '/private/tmp', '/tmp'].map(canonicalPath))];
-  const sensitiveReads = [
-    canonicalPath(path.join(os.homedir(), '.ssh')),
-    canonicalPath(path.join(os.homedir(), '.aws')),
-    canonicalPath(path.join(os.homedir(), '.config', 'gcloud')),
-    canonicalPath(path.join(os.homedir(), '.gnupg')),
-    ...(allowKeychainRead ? [] : [canonicalPath(path.join(os.homedir(), 'Library', 'Keychains'))])
-  ];
+  const effectiveTempRoots = [...new Set([os.tmpdir(), '/private/tmp', '/tmp', ...tempRoots].map(canonicalPath))];
+  const sensitiveReads = normalizeRoots([
+    ...defaultSensitiveReadRoots({ allowKeychainRead: allowKeychainRead === true, dataDir: protectedDataDir[0] || null }),
+    ...denyReadRoots
+  ], 'denyReadRoots');
 
-  // Read access stays unrestricted (allow default). Only writes are scoped:
-  // every write root is allowed, then the write-deny list is replayed last so it
-  // wins over any broader allow (SBPL resolves the last matching rule).
+  // Read access stays unrestricted (allow default) except sensitiveReads.
+  // Writes are scoped: every write root and temp root is allowed, then the
+  // write-deny list is replayed last so it wins over any broader allow
+  // (SBPL resolves the last matching rule).
   const sandboxProfile = () => {
     const lines = ['(version 1)', '(allow default)', '(deny file-write*)'];
     for (const root of writable) {
       lines.push(`(allow file-write* (subpath "${quoteProfile(root)}"))`);
     }
-    for (const root of tempRoots) {
+    for (const root of effectiveTempRoots) {
       lines.push(`(allow file-write* (subpath "${quoteProfile(root)}"))`);
     }
     for (const device of ['/dev/null', '/dev/urandom', '/dev/random', '/dev/fd', '/dev/tty']) {
@@ -164,6 +198,7 @@ export function createMacSandbox({
     allowedRoots: roots,
     writeRoots: writable,
     denyWriteRoots: deniedWrites,
+    denyReadRoots: sensitiveReads,
     wrapCommand,
     status: () => ({
       mode: normalizedMode,
@@ -174,7 +209,8 @@ export function createMacSandbox({
       dockerNetwork: normalizedMode === 'docker' ? containerNetwork : null,
       allowedRoots: normalizedMode === 'off' ? null : roots,
       writeRoots: normalizedMode === 'off' ? null : writable,
-      denyWriteRoots: normalizedMode === 'off' ? null : deniedWrites
+      denyWriteRoots: normalizedMode === 'off' ? null : deniedWrites,
+      denyReadRoots: normalizedMode === 'off' ? null : sensitiveReads
     })
   };
 }

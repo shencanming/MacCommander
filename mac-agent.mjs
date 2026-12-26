@@ -14,13 +14,40 @@ import {createMacBrowserService} from './mac-browser.mjs';
 import {createMacDesktopService} from './mac-desktop.mjs';
 import {createMacCodeService} from './mac-code.mjs';
 import {createMacLlmService} from './mac-llm.mjs';
-import {createMacSandbox} from './mac-sandbox.mjs';
+import {createMacSandbox, defaultSensitiveReadRoots, canonicalPath as sandboxCanonicalPath, within} from './mac-sandbox.mjs';
 import {startLocalIpcServer, callNativeDesktopIpc} from './mac-local-ipc.mjs';
 
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const AX_ACTION_BIN=process.env.PRIVATE_MCP_AX_ACTION_BIN||path.join(__dirname,'vendor','ax-action');
 const resolveBundledScript=name=>{const inData=path.join(dataDir,name);return fsSync.existsSync(inData)?inData:path.join(__dirname,name);};
-export const dataDir=process.env.PRIVATE_MCP_DATA_DIR||path.join(os.homedir(),'Library/Application Support/Private MCP');
+export const dataDir=process.env.PRIVATE_MCP_DATA_DIR?path.resolve(process.env.PRIVATE_MCP_DATA_DIR):path.join(os.homedir(),'Library/Application Support/Private MCP');
+const uidSuffix=typeof process.getuid==='function'?`-${process.getuid()}`:'';
+const defaultTempDir=path.join(os.tmpdir(),`maccommander-tmp${uidSuffix}`);
+function resolveSafeTempDir(){
+ const raw=process.env.PRIVATE_MCP_TEMP_DIR?path.resolve(process.env.PRIVATE_MCP_TEMP_DIR):defaultTempDir;
+ const forbidden=[path.resolve('/'),path.resolve('/tmp'),path.resolve('/private/tmp'),path.resolve(os.tmpdir()),path.resolve(os.homedir())].map(sandboxCanonicalPath);
+ const canRaw=sandboxCanonicalPath(raw);
+ if(forbidden.some(f=>f===canRaw||(process.platform==='darwin'&&f.toLowerCase()===canRaw.toLowerCase())))return null;
+ return raw;
+}
+export const tempDir=resolveSafeTempDir()||defaultTempDir;
+function ensureDedicatedTempDirSync(){
+ const target=resolveSafeTempDir();
+ if(!target)return null;
+ try{
+  fsSync.mkdirSync(target,{recursive:true,mode:0o700});
+  const st=fsSync.lstatSync(target);
+  if(st.isSymbolicLink()||!st.isDirectory())return null;
+  if(typeof process.getuid==='function'&&st.uid!==process.getuid())return null;
+  fsSync.chmodSync(target,0o700);
+  const after=fsSync.lstatSync(target);
+  if((after.mode&0o077)!==0)return null;
+  return sandboxCanonicalPath(target);
+ }catch{
+  return null;
+ }
+}
+let resolvedTempDir=ensureDedicatedTempDirSync();
 const abs=p=>p==='~'?os.homedir():p.startsWith('~/')?path.join(os.homedir(),p.slice(2)):path.isAbsolute(p)?p:(()=>{throw Error('Use an absolute path or ~/ path.');})();
 const text=value=>({content:[{type:'text',text:JSON.stringify(value)}]});
 const activeChildren=new Set();
@@ -58,13 +85,13 @@ const defaultDenyPatterns=[
  '\\bhalt\\b',
  '\\bkillall\\s+-9\\b'
 ];
-let accessPolicy={mode:'restricted',allowedRoots:[os.homedir()],writeRoots:[os.homedir()],denyWriteRoots:[],denyPatterns:defaultDenyPatterns.map(p=>new RegExp(p,'i'))};
-let sandbox=createMacSandbox({mode:'off',allowedRoots:[os.homedir()],writeRoots:[os.homedir()]});
+let accessPolicy={mode:'restricted',allowedRoots:[os.homedir()],writeRoots:[os.homedir()],denyWriteRoots:[dataDir],denyReadRoots:defaultSensitiveReadRoots({allowKeychainRead:false,dataDir}),denyPatterns:defaultDenyPatterns.map(p=>new RegExp(p,'i'))};
+let sandbox=createMacSandbox({mode:'off',allowedRoots:[os.homedir()],writeRoots:[os.homedir()],denyWriteRoots:[dataDir],denyReadRoots:accessPolicy.denyReadRoots,dataDir,tempRoots:resolvedTempDir?[resolvedTempDir]:[]});
 let configuredPublicUrl=null;
 function classifyError(error){
  const msg=error?.message||String(error);
  if(/^\[(NOT_FOUND|DENIED_POLICY|DENIED_SANDBOX|DENIED_SYSTEM|CONFLICT)\]/.test(msg))return msg;
- if(/outside the configured (?:allowed|writable) roots|write-deny list|command guardrail/i.test(msg))return '[DENIED_POLICY] '+msg;
+ if(/(?:outside the configured (?:allowed|writable) roots|(?:read|write)-deny list|command guardrail)/i.test(msg))return '[DENIED_POLICY] '+msg;
  if(error?.code==='EPERM'||error?.code==='EACCES'||error?.code==='EROFS'||/Operation not permitted|Permission denied/i.test(msg))return '[DENIED_SYSTEM] '+msg;
  if(/\bexpectedSha256\b.*(?:does not match|was provided)|\bSHA256 mismatch\b/i.test(msg))return '[CONFLICT] '+msg;
  if(error?.code==='ENOENT'||/^ENOENT:/i.test(msg))return '[NOT_FOUND] '+msg;
@@ -116,6 +143,8 @@ const macFileService=createMacFileService({
  backupDir:path.join(dataDir,'backups'),
  resolveExistingPath:target=>assertExistingPathAllowed(abs(target)),
  resolveWritePath:target=>assertWritePathAllowed(abs(target)),
+ isPathReadDenied:target=>isPathReadDenied(target),
+ getDenyReadRoots:()=>(accessPolicy.mode==='full'?[]:accessPolicy.denyReadRoots),
  withPathLock
 });
 const macDocumentService=createMacDocumentService({
@@ -136,6 +165,8 @@ const macCodeService=createMacCodeService({
  backupDir:path.join(dataDir,'backups'),
  resolveExistingPath:target=>assertExistingPathAllowed(abs(target)),
  resolveWritePath:target=>assertWritePathAllowed(abs(target)),
+ isPathReadDenied:target=>isPathReadDenied(target),
+ getDenyReadRoots:()=>(accessPolicy.mode==='full'?[]:accessPolicy.denyReadRoots),
  withPathLock
 });
 const macLlmService=createMacLlmService({
@@ -174,6 +205,8 @@ export function configureAccessPolicy({
  allowedRoots=[os.homedir()],
  writeRoots,
  denyWriteRoots=[],
+ denyReadRoots=[],
+ protectDataDir=true,
  commandDenyPatterns=[],
  sandboxMode='sandbox-exec',
  sandboxNetwork='allow',
@@ -184,21 +217,27 @@ export function configureAccessPolicy({
  if(!Array.isArray(allowedRoots)||allowedRoots.some(p=>typeof p!=='string'||!path.isAbsolute(p)))throw Error('allowedRoots must contain absolute paths.');
  if(writeRoots!==undefined&&(!Array.isArray(writeRoots)||writeRoots.some(p=>typeof p!=='string'||!path.isAbsolute(p))))throw Error('writeRoots must contain absolute paths.');
  if(!Array.isArray(denyWriteRoots)||denyWriteRoots.some(p=>typeof p!=='string'||!path.isAbsolute(p)))throw Error('denyWriteRoots must contain absolute paths.');
+ if(!Array.isArray(denyReadRoots)||denyReadRoots.some(p=>typeof p!=='string'||!path.isAbsolute(p)))throw Error('denyReadRoots must contain absolute paths.');
  if(!Array.isArray(commandDenyPatterns)||commandDenyPatterns.some(p=>typeof p!=='string'||!p))throw Error('commandDenyPatterns must contain non-empty strings.');
+ resolvedTempDir=ensureDedicatedTempDirSync();
  // Omitted writeRoots keeps the legacy behaviour: write wherever you can read.
  const effectiveWriteRoots=[...new Set(Array.isArray(writeRoots)&&writeRoots.length?writeRoots:allowedRoots)];
- accessPolicy={mode,allowedRoots:[...new Set(allowedRoots)],writeRoots:effectiveWriteRoots,denyWriteRoots:[...new Set(denyWriteRoots)],denyPatterns:[...defaultDenyPatterns,...commandDenyPatterns].map(p=>new RegExp(p,'i'))};
+ const effectiveDenyWriteRoots=[...new Set([...denyWriteRoots,...(protectDataDir?[dataDir]:[])])];
+ const effectiveDenyReadRoots=[...new Set([...defaultSensitiveReadRoots({allowKeychainRead:allowKeychainRead===true,dataDir:protectDataDir?dataDir:null}),...denyReadRoots])];
+ accessPolicy={mode,allowedRoots:[...new Set(allowedRoots)],writeRoots:effectiveWriteRoots,denyWriteRoots:effectiveDenyWriteRoots,denyReadRoots:effectiveDenyReadRoots,denyPatterns:[...defaultDenyPatterns,...commandDenyPatterns].map(p=>new RegExp(p,'i'))};
  sandbox=createMacSandbox({
   mode:mode==='full'&&sandboxMode==='sandbox-exec'?'off':sandboxMode,
   allowedRoots:accessPolicy.allowedRoots,
   writeRoots:accessPolicy.writeRoots,
   denyWriteRoots:accessPolicy.denyWriteRoots,
+  denyReadRoots:accessPolicy.denyReadRoots,
+  dataDir:protectDataDir?dataDir:null,
+  tempRoots:resolvedTempDir?[resolvedTempDir]:[],
   network:sandboxNetwork,
   allowKeychainRead:allowKeychainRead===true,
   dockerImage:sandboxImage
  });
 }
-const within=(root,target)=>target===root||target.startsWith(root.endsWith(path.sep)?root:root+path.sep);
 async function resolvedRoots(roots=accessPolicy.allowedRoots){
  const resolved=[];
  for(const root of roots){
@@ -234,6 +273,39 @@ async function resolveCanonicalWithMissingTail(target,depth=0){
   }
  }
 }
+async function assertNotReadDenied(resolved,rawTarget=resolved){
+ if(accessPolicy.mode==='full'||!accessPolicy.denyReadRoots.length)return;
+ const lexicalRaw=path.resolve(rawTarget);
+ const lexicalResolved=path.resolve(resolved);
+ for(const root of accessPolicy.denyReadRoots){
+  const lexicalRoot=path.resolve(root);
+  if(within(lexicalRoot,lexicalRaw)||within(lexicalRoot,lexicalResolved)){
+   throw Error('Path is in the configured read-deny list.');
+  }
+  const canonicalRoot=await resolveCanonicalWithMissingTail(root);
+  if(within(canonicalRoot,lexicalResolved)){
+   throw Error('Path is in the configured read-deny list.');
+  }
+ }
+}
+async function isPathReadDenied(target){
+ if(accessPolicy.mode==='full'||!accessPolicy.denyReadRoots.length)return false;
+ try{
+  const lexical=path.resolve(target);
+  await assertNotReadDenied(lexical,lexical);
+  let real;
+  try{
+   real=await fs.realpath(lexical);
+  }catch(err){
+   if(err?.code==='ENOENT')real=await resolveCanonicalWithMissingTail(lexical);
+   else return true;
+  }
+  await assertNotReadDenied(real,lexical);
+  return false;
+ }catch{
+  return true;
+ }
+}
 async function assertNotWriteDenied(resolved,rawTarget=resolved){
  if(!accessPolicy.denyWriteRoots.length)return;
  const lexicalRaw=path.resolve(rawTarget);
@@ -251,7 +323,13 @@ async function assertNotWriteDenied(resolved,rawTarget=resolved){
 }
 async function assertExistingPathAllowed(target){
  if(accessPolicy.mode==='full')return target;
- const real=await fs.realpath(target),roots=await resolvedRoots(accessPolicy.allowedRoots);
+ // Check lexical read-deny BEFORE realpath to avoid existence-oracle leaks
+ await assertNotReadDenied(target,target);
+ const real=await fs.realpath(target);
+ await assertNotReadDenied(real,target);
+ resolvedTempDir=ensureDedicatedTempDirSync();
+ const roots=await resolvedRoots(accessPolicy.allowedRoots);
+ if(resolvedTempDir&&!roots.includes(resolvedTempDir))roots.push(resolvedTempDir);
  if(!roots.some(root=>within(root,real)))throw Error('Path is outside the configured allowed roots.');
  return real;
 }
@@ -259,13 +337,24 @@ async function assertWritePathAllowed(target,{createDirs=false}={}){
  if(accessPolicy.mode==='full')return target;
  let resolved;
  if(!createDirs){
-  const parent=await fs.realpath(path.dirname(target));
-  resolved=path.join(parent,path.basename(target));
+  await assertNotReadDenied(target,target);
+  try{
+   resolved=await fs.realpath(target);
+  }catch(err){
+   if(err?.code==='ENOENT'){
+    resolved=await resolveCanonicalWithMissingTail(target);
+   }else{
+    throw err;
+   }
+  }
  }else{
   resolved=await resolveCanonicalWithMissingTail(target);
  }
  await assertNotWriteDenied(resolved,target);
+ await assertNotReadDenied(resolved,target);
+ resolvedTempDir=ensureDedicatedTempDirSync();
  const roots=await resolvedRoots(accessPolicy.writeRoots);
+ if(resolvedTempDir&&!roots.includes(resolvedTempDir))roots.push(resolvedTempDir);
  if(!roots.some(root=>within(root,resolved)))throw Error('Path is outside the configured writable roots.');
  return resolved;
 }
@@ -371,14 +460,13 @@ async function executeCore(tool,args,helper,context={}){
   if(autoBgMs>0){
    const started=processManager.start({command:effectiveCommand,cwd,env:normalizedEnv(args.env),ownerClientId:clientId});
    const waited=await processManager.wait({sessionId:started.sessionId,stream:'combined',timeoutMs:autoBgMs});
-   if(waited.status==='running'){
-    return text({backgrounded:true,sessionId:waited.sessionId,pid:waited.pid,status:waited.status,stdout:waited.data,stderr:'',nextCursor:waited.nextCursor,...rtkMeta,message:'Command exceeded autoBackgroundMs and continues in background. Use mac_process with this sessionId.'});
+   const snap=processManager.snapshot({sessionId:started.sessionId,maxBytes:262144});
+   if(snap.status==='running'){
+    return text({backgrounded:true,sessionId:snap.sessionId,pid:snap.pid,status:snap.status,stdout:snap.stdout,stderr:snap.stderr,nextCursor:snap.nextCursor,stdoutCursor:snap.stdoutCursor,stderrCursor:snap.stderrCursor,stdoutTruncated:snap.stdoutTruncated,stderrTruncated:snap.stderrTruncated,...rtkMeta,message:'Command exceeded autoBackgroundMs and continues in background. Use mac_process with this sessionId.'});
    }
-   const stdoutRes=await processManager.output({sessionId:started.sessionId,stream:'stdout',cursor:0,waitMs:0});
-   const stderrRes=await processManager.output({sessionId:started.sessionId,stream:'stderr',cursor:0,waitMs:0});
    processManager.remove(started.sessionId);
-   const r={exitCode:waited.exitCode,stdout:stdoutRes.data,stderr:stderrRes.data,signal:waited.signal};
-   return text({exit_code:r.exitCode,stdout:r.stdout,stderr:r.stderr,signal:r.signal,timed_out:false,output_limited:false,...rtkMeta,...shellErrorMeta(r)});
+   const r={exitCode:snap.exitCode,stdout:snap.stdout,stderr:snap.stderr,signal:snap.signal};
+   return text({exit_code:r.exitCode,stdout:r.stdout,stderr:r.stderr,signal:r.signal,timed_out:false,output_limited:snap.stdoutTruncated||snap.stderrTruncated,...rtkMeta,...shellErrorMeta(r)});
   }
   const invocation=sandbox.wrapCommand({command:effectiveCommand,cwd,executable:'/bin/zsh'});
   const result=await run(invocation.exe,invocation.args,{cwd:invocation.cwd||cwd,timeoutMs:args.timeoutMs||30000,env:normalizedEnv(args.env)});
@@ -396,8 +484,9 @@ async function executeCore(tool,args,helper,context={}){
    const items=(await fs.readdir(current,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name));
    for(const e of items){
     if(!includeHidden&&e.name.startsWith('.'))continue;
-    if(collected.length>=offset+limit+1){truncated=true;return;}
     const full=path.join(current,e.name);
+    if(await isPathReadDenied(full))continue;
+    if(collected.length>=offset+limit+1){truncated=true;return;}
     const type=e.isDirectory()?'directory':e.isSymbolicLink()?'symlink':'file';
     const rel=path.relative(dir,full);
     collected.push(maxDepth>1?{name:e.name,relativePath:rel,type}:{name:e.name,type});
@@ -549,7 +638,7 @@ async function executeCore(tool,args,helper,context={}){
    }catch(e){recentLogs={error:e.message};}
   }
   const {nativeDaemon:_dupNativeDaemon,...cleanNativeStatus}=nativeStatus||{};
-  return text({...cleanNativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
+  return text({...cleanNativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,denyReadRoots:accessPolicy.denyReadRoots,tempDir:resolvedTempDir,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
  }
  const res=await execNativeDesktop(helper,native,args,15000);
  return text(res);
@@ -576,7 +665,7 @@ async function main(){
   if(base.protocol!=='https:'||base.pathname!=='/'||!cfg.macAgentKey||cfg.macAgentKey.length<43)throw Error('Invalid agent configuration.');
  }
  const applyCfg=c=>{
-  configureAccessPolicy({mode:c.macAccessMode||'restricted',allowedRoots:Array.isArray(c.macAllowedRoots)&&c.macAllowedRoots.length?c.macAllowedRoots:[os.homedir()],writeRoots:Array.isArray(c.macWriteRoots)&&c.macWriteRoots.length?c.macWriteRoots:undefined,denyWriteRoots:Array.isArray(c.macDenyWriteRoots)?c.macDenyWriteRoots:[],commandDenyPatterns:Array.isArray(c.macCommandDenyPatterns)?c.macCommandDenyPatterns:[],sandboxMode:c.macSandboxMode||'sandbox-exec',sandboxNetwork:c.macSandboxNetwork||'allow',allowKeychainRead:c.macAllowKeychainRead===true,sandboxImage:c.macSandboxImage||'node:22-alpine'});
+  configureAccessPolicy({mode:c.macAccessMode||'restricted',allowedRoots:Array.isArray(c.macAllowedRoots)&&c.macAllowedRoots.length?c.macAllowedRoots:[os.homedir()],writeRoots:Array.isArray(c.macWriteRoots)&&c.macWriteRoots.length?c.macWriteRoots:undefined,denyWriteRoots:Array.isArray(c.macDenyWriteRoots)?c.macDenyWriteRoots:[],denyReadRoots:Array.isArray(c.macDenyReadRoots)?c.macDenyReadRoots:[],commandDenyPatterns:Array.isArray(c.macCommandDenyPatterns)?c.macCommandDenyPatterns:[],sandboxMode:c.macSandboxMode||'sandbox-exec',sandboxNetwork:c.macSandboxNetwork||'allow',allowKeychainRead:c.macAllowKeychainRead===true,sandboxImage:c.macSandboxImage||'node:22-alpine'});
  };
  applyCfg(cfg);
  let cfgWatcher=null,cfgReloadTimer=null;

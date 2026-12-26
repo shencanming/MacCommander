@@ -3,8 +3,8 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
-
 import os from 'node:os';
+import {canonicalPath as canonicalSync, within} from './mac-sandbox.mjs';
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.venv', 'venv', '__pycache__', '.next', 'target', '.cache']);
 const RG_CANDIDATES = [path.join(os.homedir(), '.local/bin/rg'), '/opt/homebrew/bin/rg', '/usr/local/bin/rg', '/usr/bin/rg'];
@@ -53,13 +53,14 @@ print(json.dumps(out))
   return JSON.parse(res.stdout);
 }
 
-function findMatchingBraceEnd(lines, startIdx, startCol = 0) {
+function findMatchingBraceEnd(lines, startIdx, startCol = 0, ext = '') {
   let depth = 0;
   let seenOpen = false;
   let inSingle = false;
   let inDouble = false;
   let inTemplate = false;
   let inBlockComment = false;
+  const isRust = ext === '.rs';
 
   for (let i = startIdx; i < lines.length; i++) {
     const line = lines[i];
@@ -75,7 +76,15 @@ function findMatchingBraceEnd(lines, startIdx, startCol = 0) {
         if (ch === '/' && next === '*') { inBlockComment = true; j++; continue; }
       }
       if (ch === '\\' && (inSingle || inDouble || inTemplate)) { j++; continue; }
-      if (!inDouble && !inTemplate && ch === "'") { inSingle = !inSingle; continue; }
+      if (!inDouble && !inTemplate && ch === "'") {
+        // In Rust, lifetimes like &'a or <'a> use bare single quotes.
+        if (isRust && !inSingle) {
+          const isCharLiteral = (next === '\\' && line[j + 3] === "'") || (next !== undefined && line[j + 2] === "'");
+          if (!isCharLiteral) continue;
+        }
+        inSingle = !inSingle;
+        continue;
+      }
       if (!inSingle && !inTemplate && ch === '"') { inDouble = !inDouble; continue; }
       if (!inSingle && !inDouble && ch === '`') { inTemplate = !inTemplate; continue; }
       if (inSingle || inDouble || inTemplate) continue;
@@ -85,7 +94,7 @@ function findMatchingBraceEnd(lines, startIdx, startCol = 0) {
         if (seenOpen && depth <= 0) return i + 1;
       }
     }
-    if (!seenOpen && i > startIdx + 3) return startIdx + 1;
+    if (!seenOpen && i > startIdx + 6) return startIdx + 1;
   }
   return startIdx + 1;
 }
@@ -110,37 +119,119 @@ function extractBraceLangSymbols(content, ext) {
     return symbols;
   }
 
+  const methodIdent = ext === '.swift' ? '[a-z_$][A-Za-z0-9_$]*' : '[A-Za-z_$][A-Za-z0-9_$]*';
   const patterns = [
-    {kind: 'class', re: /^\s*(?:export\s+(?:default\s+)?)?(?:abstract\s+|public\s+|private\s+|internal\s+|final\s+|open\s+)*(?:class|struct|enum|protocol|interface|trait)\s+([A-Za-z_$][A-Za-z0-9_$]*)/},
-    {kind: 'function', re: /^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function\*?|func|fn|def)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*[<(]/},
-    {kind: 'function', re: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>/},
+    {kind: 'class', isContainer: true, re: /^\s*(?:export\s+(?:default\s+)?)?(?:(?:abstract|public|private|fileprivate|internal|protected|static|final|open|sealed|pub(?:\([^)]*\))?)\s+)*(?:class|struct|enum|protocol|interface|trait|actor|extension|namespace)\s+([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*)/},
+    {kind: 'class', isContainer: true, re: /^\s*impl(?:<(?:[^<>]|<[^<>]*>)*>)?\s+(?:.*?\s+for\s+)?([A-Za-z_][A-Za-z0-9_]*)/},
+    {kind: 'function', re: /^\s*(?:export\s+(?:default\s+)?)?(?:(?:public|private|fileprivate|internal|protected|static|override|mutating|nonmutating|final|open|pub(?:\([^)]*\))?|async)\s+)*(?:function\*?|func|fn|def)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*[<(]/},
+    {kind: 'method', re: /^\s+(?:(?:public|private|fileprivate|internal|protected|static|override|required|convenience|async)\s+)*(init[?!]?)\s*[<(]/},
+    {kind: 'function', isArrow: true, re: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>/},
     {kind: 'type', re: /^\s*(?:export\s+)?type\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*[<=]/},
-    {kind: 'method', re: /^\s{2,}(?:public\s+|private\s+|protected\s+|static\s+|override\s+|async\s+)*([A-Za-z_$][A-Za-z0-9_$]*)\s*\([^)]*\)\s*(?::\s*[^={]+)?\{/}
+    {kind: 'method', re: new RegExp(`^(?:\\t|[ ]{2,})(?:(?:public|private|protected|static|override|async|get|set)\\s+)*(${methodIdent})(?:<[^>]*>)?\\s*\\([^)]*\\)\\s*(?:(?::|->)\\s*[^{=]+)?\\{`)}
   ];
-  const controlKeywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'else', 'try', 'do']);
+  const controlKeywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'return', 'else', 'try', 'do', 'guard', 'defer', 'repeat', 'match', 'foreach', 'using', 'unsafe', 'synchronized']);
+  const scopeStack = [];
+  let inBlockComment = false;
+  let inTemplate = false;
+
+  const updateLineState = raw => {
+    let inSingle = false;
+    let inDouble = false;
+    for (let j = 0; j < raw.length; j++) {
+      const ch = raw[j];
+      const next = raw[j + 1];
+      if (inBlockComment) {
+        if (ch === '*' && next === '/') { inBlockComment = false; j++; }
+        continue;
+      }
+      if (!inSingle && !inDouble && !inTemplate) {
+        if (ch === '/' && next === '/') break;
+        if (ch === '/' && next === '*') { inBlockComment = true; j++; continue; }
+      }
+      if (ch === '\\' && (inSingle || inDouble || inTemplate)) { j++; continue; }
+      if (!inDouble && !inTemplate && ch === "'") {
+        if (ext === '.rs' && !inSingle) {
+          const isCharLiteral = (next === '\\' && raw[j + 3] === "'") || (next !== undefined && raw[j + 2] === "'");
+          if (!isCharLiteral) continue;
+        }
+        inSingle = !inSingle;
+        continue;
+      }
+      if (!inSingle && !inTemplate && ch === '"') { inDouble = !inDouble; continue; }
+      if (!inSingle && !inDouble && ch === '`') { inTemplate = !inTemplate; continue; }
+    }
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (!line.trim() || line.trim().startsWith('//') || line.trim().startsWith('*')) continue;
-    for (const {kind, re} of patterns) {
+    const startedInCommentOrTemplate = inBlockComment || inTemplate;
+    if (startedInCommentOrTemplate) {
+      updateLineState(line);
+      continue;
+    }
+    if (!line.trim() || line.trim().startsWith('//') || line.trim().startsWith('*')) {
+      updateLineState(line);
+      continue;
+    }
+    const lineNum = i + 1;
+    while (scopeStack.length && scopeStack[scopeStack.length - 1].endLine < lineNum) {
+      scopeStack.pop();
+    }
+    for (const {kind, isContainer, isArrow, re} of patterns) {
       const m = line.match(re);
       if (!m) continue;
       const name = m[1];
       if (controlKeywords.has(name)) break;
-      const arrowIdx = line.indexOf('=>');
-      const closeParenIdx = line.lastIndexOf(')');
-      const startCol = arrowIdx >= 0 ? arrowIdx + 2 : (closeParenIdx >= 0 ? closeParenIdx + 1 : 0);
-      const endLine = kind === 'type' && !line.includes('{') ? i + 1 : findMatchingBraceEnd(lines, i, startCol);
+      let startCol;
+      if (isContainer) {
+        startCol = (m.index || 0) + m[0].length;
+      } else if (isArrow) {
+        const eqIdx = line.indexOf('=>', (m.index || 0) + name.length);
+        startCol = eqIdx >= 0 ? eqIdx + 2 : 0;
+      } else {
+        const openIdx = line.indexOf('(', (m.index || 0) + name.length);
+        let pDepth = 0;
+        let closeIdx = -1;
+        if (openIdx >= 0) {
+          for (let k = openIdx; k < line.length; k++) {
+            if (line[k] === '(') pDepth++;
+            else if (line[k] === ')') {
+              pDepth--;
+              if (pDepth === 0) { closeIdx = k; break; }
+            }
+          }
+        }
+        startCol = closeIdx >= 0 ? closeIdx + 1 : 0;
+        // Skip inline TS return type object literal `{ a: number }` when another `{` follows on the same line
+        if (startCol > 0) {
+          const tail = line.slice(startCol);
+          const firstBrace = tail.indexOf('{');
+          const lastBrace = tail.lastIndexOf('{');
+          if (firstBrace >= 0 && lastBrace > firstBrace && /^\s*:\s*/.test(tail.slice(0, firstBrace))) {
+            startCol += lastBrace;
+          }
+        }
+      }
+      const noBraceArrow = isArrow && !line.slice(startCol).includes('{');
+      const endLine = (kind === 'type' && !line.includes('{')) || noBraceArrow
+        ? lineNum
+        : findMatchingBraceEnd(lines, i, startCol, ext);
+      const fullName = scopeStack.length ? `${scopeStack[scopeStack.length - 1].fullName}.${name}` : name;
+      const effectiveKind = kind === 'function' && scopeStack.length ? 'method' : kind;
       symbols.push({
         name,
-        fullName: name,
-        kind,
-        startLine: i + 1,
+        fullName,
+        kind: effectiveKind,
+        startLine: lineNum,
         endLine,
         signature: line.trim().slice(0, 200)
       });
+      if (isContainer && endLine > lineNum) {
+        scopeStack.push({fullName, startLine: lineNum, endLine});
+      }
       break;
     }
+    updateLineState(line);
   }
   return symbols;
 }
@@ -154,28 +245,66 @@ async function extractSymbols(filePath) {
   return extractBraceLangSymbols(content, ext);
 }
 
-async function walkCodeFiles(root, maxFiles = 2000) {
+async function walkCodeFiles(root, maxFiles = 2000, isPathReadDenied = async () => false) {
   const results = [];
   const exts = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.swift', '.rs', '.go', '.java', '.kt', '.c', '.cpp', '.h', '.hpp', '.md']);
   const stack = [root];
   while (stack.length && results.length < maxFiles) {
     const dir = stack.pop();
+    if (await isPathReadDenied(dir)) continue;
     let entries;
     try { entries = await fs.readdir(dir, {withFileTypes: true}); } catch { continue; }
     for (const e of entries) {
       if (results.length >= maxFiles) break;
       if (e.name.startsWith('.') && e.name !== '.') continue;
+      const full = path.join(dir, e.name);
+      if (await isPathReadDenied(full)) continue;
       if (e.isDirectory()) {
-        if (!SKIP_DIRS.has(e.name)) stack.push(path.join(dir, e.name));
+        if (!SKIP_DIRS.has(e.name)) stack.push(full);
       } else if (e.isFile() && exts.has(path.extname(e.name).toLowerCase())) {
-        results.push(path.join(dir, e.name));
+        results.push(full);
       }
     }
   }
   return results;
 }
 
-export function createMacCodeService({backupDir, resolveExistingPath, resolveWritePath, withPathLock = (_paths, fn) => fn()}) {
+export function createMacCodeService({
+  backupDir,
+  resolveExistingPath,
+  resolveWritePath,
+  isPathReadDenied = async () => false,
+  getDenyReadRoots = () => [],
+  withPathLock = (_paths, fn) => fn()
+}) {
+  const escapeRgGlob = value => value.replace(/([\\*?[\]{}!])/g, '\\$1');
+  const buildDenyReadHelpers = searchRoot => {
+    const canonicalRoot = canonicalSync(searchRoot);
+    const denied = [];
+    for (const raw of (typeof getDenyReadRoots === 'function' ? getDenyReadRoots() : [])) {
+      if (typeof raw !== 'string' || !path.isAbsolute(raw)) continue;
+      denied.push(path.resolve(raw));
+      denied.push(canonicalSync(raw));
+    }
+    const uniqueDenied = [...new Set(denied)];
+    const globFlag = process.platform === 'darwin' ? '--iglob' : '--glob';
+    const globs = [];
+    for (const d of uniqueDenied) {
+      if (within(canonicalRoot, d) && d !== canonicalRoot) {
+        const rel = path.relative(canonicalRoot, d).split(path.sep).join('/');
+        if (rel) {
+          const esc = escapeRgGlob(rel);
+          globs.push(globFlag, `!${esc}`, globFlag, `!${esc}/**`);
+        }
+      }
+    }
+    const isDeniedSync = candidate => {
+      const absCand = path.resolve(searchRoot, candidate);
+      const canCand = canonicalSync(absCand);
+      return uniqueDenied.some(d => within(d, absCand) || within(d, canCand));
+    };
+    return {globs, isDeniedSync};
+  };
   const symbolsOverview = async ({path: targetPath, paths: targetPaths}) => {
     if (Array.isArray(targetPaths) && targetPaths.length > 0) {
       const list = targetPaths.slice(0, 40);
@@ -207,7 +336,7 @@ export function createMacCodeService({backupDir, resolveExistingPath, resolveWri
     if (typeof name !== 'string' || !name.trim()) throw Error('name is required.');
     const resolved = await resolveExistingPath(targetPath);
     const stat = await fs.stat(resolved);
-    const files = stat.isFile() ? [resolved] : await walkCodeFiles(resolved);
+    const files = stat.isFile() ? [resolved] : await walkCodeFiles(resolved, 2000, isPathReadDenied);
     const needle = name.trim().toLowerCase();
     const matches = [];
     for (const file of files) {
@@ -235,8 +364,10 @@ export function createMacCodeService({backupDir, resolveExistingPath, resolveWri
     const symbol = name.trim();
     const rgPath = findRipgrep();
     if (rgPath) {
+      const {globs: denyGlobs, isDeniedSync} = buildDenyReadHelpers(resolved);
       const rgArgs = ['--json', '--word-regexp', '--fixed-strings', '--no-messages'];
       for (const dir of SKIP_DIRS) rgArgs.push('--glob', `!${dir}/**`);
+      if (denyGlobs.length) rgArgs.push(...denyGlobs);
       rgArgs.push('--', symbol, resolved);
       const res = await runCmd(rgPath, rgArgs, {timeoutMs: 15000});
       if (res.exitCode === 0 || res.exitCode === 1) {
@@ -247,6 +378,7 @@ export function createMacCodeService({backupDir, resolveExistingPath, resolveWri
           try { evt = JSON.parse(line); } catch { continue; }
           if (evt.type !== 'match') continue;
           const filePath = evt.data?.path?.text;
+          if (filePath && isDeniedSync(filePath)) continue;
           const lineNum = evt.data?.line_number;
           const col = (evt.data?.submatches?.[0]?.start ?? 0) + 1;
           const preview = String(evt.data?.lines?.text || '').trim().slice(0, 240);
@@ -259,7 +391,7 @@ export function createMacCodeService({backupDir, resolveExistingPath, resolveWri
       }
     }
     const stat = await fs.stat(resolved);
-    const files = stat.isFile() ? [resolved] : await walkCodeFiles(resolved);
+    const files = stat.isFile() ? [resolved] : await walkCodeFiles(resolved, 2000, isPathReadDenied);
     const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, ch => "\\" + ch);
     const re = new RegExp(`\\b${escaped}\\b`, 'g');
     const matches = [];
@@ -285,7 +417,15 @@ export function createMacCodeService({backupDir, resolveExistingPath, resolveWri
     if (!targetPath) throw Error('path is required.');
     if (typeof name !== 'string' || !name.trim()) throw Error('name is required.');
     if (typeof code !== 'string') throw Error('code must be a string.');
+    const readResolved = await resolveExistingPath(targetPath);
+    const lstat = await fs.lstat(targetPath);
+    if (lstat.isSymbolicLink() || !lstat.isFile()) {
+      throw Error('Refusing to mutate a symlink or non-regular file.');
+    }
     const resolved = await resolveWritePath(targetPath);
+    if (path.resolve(resolved) !== path.resolve(readResolved)) {
+      throw Error('Resolved read and write paths differ.');
+    }
     return withPathLock([resolved], async () => {
     const original = await fs.readFile(resolved, 'utf8');
     const beforeHash = sha256(original);
@@ -293,10 +433,15 @@ export function createMacCodeService({backupDir, resolveExistingPath, resolveWri
       throw Error(`SHA256 mismatch: expected ${expectedSha256}, got ${beforeHash}.`);
     }
     const symbols = await extractSymbols(resolved);
-    const matches = symbols.filter(s => s.name === name.trim() || s.fullName === name.trim());
+    const target = name.trim();
+    let matches = symbols.filter(s => s.fullName === target);
+    if (!matches.length) matches = symbols.filter(s => s.name === target);
     if (!matches.length) throw Error(`Symbol "${name}" not found in ${resolved}.`);
     if (matches.length > 1) {
-      throw Error(`Multiple symbols named "${name}" found (lines ${matches.map(m => m.startLine).join(', ')}); use fullName or mac_files edit.`);
+      const counts = new Map();
+      for (const m of matches) counts.set(m.fullName, (counts.get(m.fullName) || 0) + 1);
+      const candidates = matches.map(m => (counts.get(m.fullName) > 1 ? `${m.fullName}@L${m.startLine}` : m.fullName)).join(', ');
+      throw Error(`Multiple symbols named "${name}" found (lines ${matches.map(m => m.startLine).join(', ')}); use fullName (${candidates}) or mac_files edit.`);
     }
     const sym = matches[0];
     const hadTrailingNewline = original.endsWith('\n');

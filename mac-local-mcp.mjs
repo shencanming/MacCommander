@@ -76,7 +76,7 @@ export function classifyErrorCode(errOrText, explicitSysCode = null, toolName = 
   const raw = rawText.toLowerCase();
 
   let errorCode = 'INTERNAL';
-  if (/denied_policy|write-deny|outside the configured|command guardrail/.test(raw)) {
+  if (/denied_policy|(?:read|write)-deny|outside the configured|command guardrail/.test(raw)) {
     errorCode = 'POLICY_DENIED';
   } else if (/expectedsha256|sha256.*mismatch/.test(raw)) {
     errorCode = 'SHA256_MISMATCH';
@@ -687,6 +687,7 @@ function loadFallbackAgent() {
           allowedRoots: Array.isArray(cfg.macAllowedRoots) && cfg.macAllowedRoots.length ? cfg.macAllowedRoots : [os.homedir()],
           writeRoots: Array.isArray(cfg.macWriteRoots) && cfg.macWriteRoots.length ? cfg.macWriteRoots : undefined,
           denyWriteRoots: Array.isArray(cfg.macDenyWriteRoots) ? cfg.macDenyWriteRoots : [],
+          denyReadRoots: Array.isArray(cfg.macDenyReadRoots) ? cfg.macDenyReadRoots : [],
           commandDenyPatterns: Array.isArray(cfg.macCommandDenyPatterns) ? cfg.macCommandDenyPatterns : [],
           sandboxMode: cfg.macSandboxMode || 'sandbox-exec',
           sandboxNetwork: cfg.macSandboxNetwork || 'allow',
