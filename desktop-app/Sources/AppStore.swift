@@ -30,10 +30,19 @@ final class AppStore: ObservableObject {
     @Published var showApplicationsBanner = true
     @Published var showAgentKey = false
     @Published var didPauseByUser = false
+    @Published var llmConfig: LlmProvidersConfig = LlmProvidersConfig.empty()
+    @Published var savedLlmConfig: LlmProvidersConfig = LlmProvidersConfig.empty()
+    @Published var llmFileExists = false
+    @Published var selectedLlmProviderId: String?
+    @Published var showLlmApiKey = false
+    @Published var showLlmAdvancedRouting = false
+    @Published var isTestingLlm = false
+    @Published var llmTestResult: LlmTestResult?
 
     let appVersion: String
     let dataDirURL: URL
     let configURL: URL
+    let llmConfigURL: URL
     let ipcSockURL: URL
     let logURL: URL
     let errLogURL: URL
@@ -67,6 +76,7 @@ final class AppStore: ObservableObject {
             dataDirURL = defaultDataDir
         }
         configURL = dataDirURL.appendingPathComponent("agent.json")
+        llmConfigURL = dataDirURL.appendingPathComponent("llm-providers.json")
         ipcSockURL = dataDirURL.appendingPathComponent("local-ipc.sock")
         logURL = dataDirURL.appendingPathComponent("agent.log")
         errLogURL = dataDirURL.appendingPathComponent("agent-error.log")
@@ -93,6 +103,10 @@ final class AppStore: ObservableObject {
         config != savedConfig
     }
 
+    var hasUnsavedLlmChanges: Bool {
+        llmConfig != savedLlmConfig
+    }
+
     var needsPermissionsAttention: Bool {
         !accessibilityGranted || !screenRecordingGranted
     }
@@ -112,6 +126,7 @@ final class AppStore: ObservableObject {
         started = true
         ensureDataDirAndConfig()
         loadConfig()
+        loadLlmConfig()
         let runtime = NativeDesktopRuntime()
         runtime.onKillswitchTriggered = { [weak self] in
             self?.showToast("已触发双击 Esc 急停（暂停 2.5 秒）", isError: true)
@@ -610,6 +625,276 @@ final class AppStore: ObservableObject {
 
     func revealDataDirectory() {
         NSWorkspace.shared.activateFileViewerSelecting([dataDirURL])
+    }
+
+    // MARK: - LLM Providers Config
+
+    func loadLlmConfig() {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: llmConfigURL.path) else {
+            llmFileExists = false
+            llmConfig = .empty()
+            savedLlmConfig = .empty()
+            selectedLlmProviderId = nil
+            return
+        }
+        do {
+            let data = try Data(contentsOf: llmConfigURL)
+            if let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                let parsed = LlmProvidersConfig.fromDictionary(dict)
+                llmConfig = parsed
+                savedLlmConfig = parsed
+                llmFileExists = true
+                if let match = parsed.providers.first(where: { $0.name == parsed.defaultProvider }) {
+                    selectedLlmProviderId = match.id
+                } else {
+                    selectedLlmProviderId = parsed.providers.first?.id
+                }
+            } else {
+                llmFileExists = true
+            }
+        } catch {
+            showToast("读取 llm-providers.json 失败：\(error.localizedDescription)", isError: true)
+        }
+    }
+
+    private func writeLlmConfigAtomically(_ cfg: LlmProvidersConfig) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(
+            at: dataDirURL,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
+        try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dataDirURL.path)
+        let data = try JSONSerialization.data(
+            withJSONObject: cfg.toDictionary(),
+            options: [.prettyPrinted, .sortedKeys]
+        )
+        let tempURL = dataDirURL.appendingPathComponent(".llm-providers.json.tmp.\(UUID().uuidString)")
+        let fd = open(tempURL.path, O_CREAT | O_EXCL | O_WRONLY, 0o600)
+        guard fd >= 0 else {
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno), userInfo: [NSLocalizedDescriptionKey: "无法创建临时配置文件"])
+        }
+        var shouldRemoveTemp = true
+        defer {
+            if shouldRemoveTemp {
+                try? fm.removeItem(at: tempURL)
+            }
+        }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        try handle.write(contentsOf: data)
+        try handle.close()
+        if fm.fileExists(atPath: llmConfigURL.path) {
+            _ = try fm.replaceItemAt(llmConfigURL, withItemAt: tempURL)
+        } else {
+            try fm.moveItem(at: tempURL, to: llmConfigURL)
+        }
+        shouldRemoveTemp = false
+        try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: llmConfigURL.path)
+    }
+
+    func saveLlmConfig() {
+        var normalized = llmConfig
+        var seenNames = Set<String>()
+        for i in normalized.providers.indices {
+            let trimmedName = normalized.providers[i].name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmedName.isEmpty {
+                showToast("Provider 名称不能为空", isError: true)
+                return
+            }
+            if seenNames.contains(trimmedName) {
+                showToast("Provider 名称重复：\(trimmedName)", isError: true)
+                return
+            }
+            seenNames.insert(trimmedName)
+            normalized.providers[i].name = trimmedName
+
+            let trimmedUrl = normalized.providers[i].baseUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let parsedUrl = URL(string: trimmedUrl),
+                  let scheme = parsedUrl.scheme?.lowercased(),
+                  (scheme == "http" || scheme == "https"),
+                  let host = parsedUrl.host, !host.isEmpty else {
+                showToast("\(trimmedName) 的接口地址必须是有效的 http/https URL", isError: true)
+                return
+            }
+            normalized.providers[i].baseUrl = trimmedUrl
+        }
+        normalized.defaultProvider = normalized.defaultProvider.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !normalized.providers.contains(where: { $0.name == normalized.defaultProvider }) {
+            normalized.defaultProvider = normalized.providers.first?.name ?? ""
+        }
+        do {
+            try writeLlmConfigAtomically(normalized)
+            llmConfig = normalized
+            savedLlmConfig = normalized
+            llmFileExists = true
+
+            // Auto-protect llm-providers.json without silently committing unrelated unsaved agent.json edits
+            let protectedPath = llmConfigURL.path
+            if !savedConfig.macDenyWriteRoots.contains(protectedPath) {
+                var patchedSaved = savedConfig
+                patchedSaved.macDenyWriteRoots.append(protectedPath)
+                try writeConfigAtomically(patchedSaved)
+                savedConfig = patchedSaved
+                if !config.macDenyWriteRoots.contains(protectedPath) {
+                    config.macDenyWriteRoots.append(protectedPath)
+                }
+            } else if !config.macDenyWriteRoots.contains(protectedPath) {
+                config.macDenyWriteRoots.append(protectedPath)
+            }
+            showToast("LLM 配置已保存（0600 权限，实时热生效）")
+        } catch {
+            showToast("保存 LLM 配置失败：\(error.localizedDescription)", isError: true)
+        }
+    }
+
+    func addLlmPreset(_ preset: LlmPreset) {
+        let existing = Set(llmConfig.providers.map { $0.name })
+        var candidate = preset.baseName
+        var idx = 2
+        while existing.contains(candidate) {
+            candidate = "\(preset.baseName)-\(idx)"
+            idx += 1
+        }
+        let entry = LlmProviderEntry(
+            id: UUID().uuidString,
+            name: candidate,
+            baseUrl: preset.defaultBaseUrl,
+            apiKey: "",
+            apiKeyEnv: "",
+            defaultModel: preset.defaultModel,
+            fallbackModelsText: "",
+            fastTierText: "",
+            balancedTierText: "",
+            deepTierText: "",
+            extraTiers: [:],
+            extraKeys: ["maxConcurrency": 2, "minIntervalMs": 200, "timeoutMs": 60000]
+        )
+        llmConfig.providers.append(entry)
+        if llmConfig.defaultProvider.isEmpty {
+            llmConfig.defaultProvider = candidate
+        }
+        selectedLlmProviderId = entry.id
+        llmTestResult = nil
+    }
+
+    func deleteLlmProvider(id: String) {
+        guard let idx = llmConfig.providers.firstIndex(where: { $0.id == id }) else { return }
+        let removedName = llmConfig.providers[idx].name
+        llmConfig.providers.remove(at: idx)
+        if llmConfig.defaultProvider == removedName {
+            llmConfig.defaultProvider = llmConfig.providers.first?.name ?? ""
+        }
+        if selectedLlmProviderId == id {
+            selectedLlmProviderId = llmConfig.providers.first?.id
+        }
+        if llmTestResult?.providerId == id {
+            llmTestResult = nil
+        }
+    }
+
+    func setDefaultLlmProvider(name: String) {
+        llmConfig.defaultProvider = name
+    }
+
+    func revealLlmConfigFile() {
+        let fm = FileManager.default
+        let target = fm.fileExists(atPath: llmConfigURL.path) ? llmConfigURL : dataDirURL
+        NSWorkspace.shared.activateFileViewerSelecting([target])
+    }
+
+    func testSelectedLlmProvider() {
+        guard let id = selectedLlmProviderId,
+              let entry = llmConfig.providers.first(where: { $0.id == id }),
+              !isTestingLlm else { return }
+        var baseStr = entry.baseUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+        while baseStr.hasSuffix("/") {
+            baseStr.removeLast()
+        }
+        guard let baseUrl = URL(string: baseStr),
+              let scheme = baseUrl.scheme?.lowercased(),
+              (scheme == "http" || scheme == "https"),
+              let host = baseUrl.host, !host.isEmpty else {
+            llmTestResult = LlmTestResult(
+                ok: false,
+                providerId: id,
+                providerName: entry.name,
+                modelIds: [],
+                summary: "接口地址无效，请填写 http(s)://.../v1",
+                testedAt: Date()
+            )
+            return
+        }
+        guard let modelsUrl = URL(string: baseStr + "/models") else { return }
+
+        let envKey = entry.apiKeyEnv.trimmingCharacters(in: .whitespacesAndNewlines)
+        let directKey = entry.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let effectiveKey = !directKey.isEmpty
+            ? directKey
+            : (!envKey.isEmpty ? (ProcessInfo.processInfo.environment[envKey]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") : "")
+
+        isTestingLlm = true
+        let providerName = entry.name
+        let extraHeaders = (entry.extraKeys["headers"] as? [String: Any]) ?? [:]
+        Task { [weak self] in
+            var req = URLRequest(url: modelsUrl)
+            req.httpMethod = "GET"
+            req.timeoutInterval = 10
+            for (k, v) in extraHeaders {
+                req.setValue(String(describing: v), forHTTPHeaderField: k)
+            }
+            if !effectiveKey.isEmpty {
+                req.setValue("Bearer \(effectiveKey)", forHTTPHeaderField: "Authorization")
+            }
+            do {
+                let (data, resp) = try await URLSession.shared.data(for: req)
+                guard let self else { return }
+                guard self.llmConfig.providers.contains(where: { $0.id == id }) else {
+                    self.isTestingLlm = false
+                    return
+                }
+                let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if status >= 200 && status < 300 {
+                    var modelIds: [String] = []
+                    if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                       let items = obj["data"] as? [[String: Any]] {
+                        modelIds = items.compactMap { $0["id"] as? String }
+                    }
+                    self.llmTestResult = LlmTestResult(
+                        ok: true,
+                        providerId: id,
+                        providerName: providerName,
+                        modelIds: modelIds,
+                        summary: modelIds.isEmpty ? "连接成功（HTTP \(status)），接口未返回模型列表" : "连接成功（HTTP \(status)）· 发现 \(modelIds.count) 个模型（点击下方标签填入默认模型）",
+                        testedAt: Date()
+                    )
+                } else {
+                    self.llmTestResult = LlmTestResult(
+                        ok: false,
+                        providerId: id,
+                        providerName: providerName,
+                        modelIds: [],
+                        summary: "请求返回 HTTP \(status)\(status == 401 || status == 403 ? "（请检查 API Key）" : "")",
+                        testedAt: Date()
+                    )
+                }
+            } catch {
+                guard let self else { return }
+                guard self.llmConfig.providers.contains(where: { $0.id == id }) else {
+                    self.isTestingLlm = false
+                    return
+                }
+                self.llmTestResult = LlmTestResult(
+                    ok: false,
+                    providerId: id,
+                    providerName: providerName,
+                    modelIds: [],
+                    summary: "连接失败：\(error.localizedDescription)",
+                    testedAt: Date()
+                )
+            }
+            self?.isTestingLlm = false
+        }
     }
 
     func openRemoteDocs() {

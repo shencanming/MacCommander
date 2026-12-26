@@ -153,6 +153,8 @@ struct MainWindowView: View {
                             PermissionsView()
                         case .security:
                             SecurityPolicyView()
+                        case .llm:
+                            LlmProvidersView()
                         case .remote:
                             RemoteGatewayView()
                         }
@@ -249,6 +251,12 @@ struct MainWindowView: View {
                                     .fill(Color.accentColor)
                                     .frame(width: 6.5, height: 6.5)
                                     .help("有未保存的策略更改")
+                            }
+                            if tab == .llm && store.hasUnsavedLlmChanges {
+                                Circle()
+                                    .fill(Color.accentColor)
+                                    .frame(width: 6.5, height: 6.5)
+                                    .help("有未保存的模型配置更改")
                             }
                         }
                         .padding(.horizontal, 9)
@@ -808,9 +816,16 @@ struct SecurityPolicyView: View {
                     .labelsHidden()
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Text(SandboxMode(rawValue: store.config.macSandboxMode)?.hint ?? "")
+                    Text(SandboxMode(rawValue: store.config.macSandboxMode)?.hint ?? "当前使用自定义沙盒模式：\(store.config.macSandboxMode)")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+
+                    if store.config.macSandboxMode == SandboxMode.sandboxExec.rawValue {
+                        Divider()
+                            .padding(.vertical, 2)
+                        Toggle("允许沙盒内读取钥匙串（gh / codesign 等）", isOn: $store.config.macAllowKeychainRead)
+                            .font(.system(size: 12))
+                    }
                 }
             }
         }
@@ -877,7 +892,7 @@ struct SecurityPolicyView: View {
                             } label: {
                                 Image(systemName: "minus.circle")
                                     .font(.system(size: 12.5))
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.plain)
                             .help("移除此路径")
@@ -910,7 +925,334 @@ struct SecurityPolicyView: View {
     }
 }
 
-// MARK: - Tab 4: Self-Hosted Remote Gateway
+// MARK: - Tab 4: LLM Providers
+
+struct LlmProvidersView: View {
+    @ObservedObject var store = AppStore.shared
+
+    private var selectedProviderId: String? {
+        if let id = store.selectedLlmProviderId,
+           store.llmConfig.providers.contains(where: { $0.id == id }) {
+            return id
+        }
+        return store.llmConfig.providers.first?.id
+    }
+
+    private func providerBinding(id: String, _ keyPath: WritableKeyPath<LlmProviderEntry, String>) -> Binding<String> {
+        Binding<String>(
+            get: {
+                guard let idx = store.llmConfig.providers.firstIndex(where: { $0.id == id }) else { return "" }
+                return store.llmConfig.providers[idx][keyPath: keyPath]
+            },
+            set: { newValue in
+                guard let idx = store.llmConfig.providers.firstIndex(where: { $0.id == id }) else { return }
+                store.llmConfig.providers[idx][keyPath: keyPath] = newValue
+            }
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .center) {
+                SectionHeader(
+                    "扩展模型（LLM）",
+                    subtitle: "为 mac_llm 配置本地 Ollama / LM Studio 或 OpenAI 兼容网关，热读取即时生效；\n密钥以 0600 保存并自动加入禁写保护。"
+                )
+                Spacer()
+                Button("保存配置") {
+                    store.saveLlmConfig()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!store.hasUnsavedLlmChanges && store.llmFileExists)
+            }
+
+            CardContainer(padding: 12) {
+                HStack(spacing: 8) {
+                    Text("快捷添加")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    ForEach(LlmPreset.allCases) { preset in
+                        Button {
+                            store.addLlmPreset(preset)
+                        } label: {
+                            Label(preset.label, systemImage: "plus.circle")
+                                .font(.system(size: 11.5))
+                        }
+                        .controlSize(.small)
+                    }
+                    Spacer()
+                    Button {
+                        store.revealLlmConfigFile()
+                    } label: {
+                        Label("在 Finder 中显示", systemImage: "folder")
+                            .font(.system(size: 11.5))
+                    }
+                    .controlSize(.small)
+                }
+            }
+
+            if store.llmConfig.providers.isEmpty {
+                CardContainer(padding: 20) {
+                    VStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 24))
+                            .foregroundStyle(.purple.opacity(0.85))
+                        Text("尚未配置任何扩展模型（可选）")
+                            .font(.system(size: 13.5, weight: .semibold))
+                        Text("mac_llm 用于把大文件总结、代码审查或批量提示词卸载到本地/兼容网关。点击上方 Ollama、LM Studio 或 OpenAI 兼容即可一键添加模板。")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 460)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                }
+            } else {
+                let currentId = selectedProviderId
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(store.llmConfig.providers) { entry in
+                            let isSelected = entry.id == currentId
+                            let isDefault = entry.name == store.llmConfig.defaultProvider
+                            Button {
+                                if store.selectedLlmProviderId != entry.id {
+                                    store.showLlmApiKey = false
+                                }
+                                store.selectedLlmProviderId = entry.id
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(entry.name.isEmpty ? "未命名" : entry.name)
+                                        .font(.system(size: 12, weight: isSelected ? .semibold : .regular, design: .monospaced))
+                                    if isDefault {
+                                        Text("默认")
+                                            .font(.system(size: 9.5, weight: .semibold))
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1.5)
+                                            .background(Capsule().fill(Color.green.opacity(0.18)))
+                                            .foregroundStyle(Color.green)
+                                    }
+                                }
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(isSelected ? Color.accentColor.opacity(0.14) : Color(nsColor: .controlBackgroundColor))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(isSelected ? Color.accentColor.opacity(0.45) : Color.primary.opacity(0.1), lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                if let activeId = currentId,
+                   let entry = store.llmConfig.providers.first(where: { $0.id == activeId }) {
+                    providerEditor(entry: entry)
+                }
+            }
+        }
+    }
+
+    private func providerEditor(entry: LlmProviderEntry) -> some View {
+        let entryId = entry.id
+        let isDefault = entry.name == store.llmConfig.defaultProvider
+        let nameBinding = Binding<String>(
+            get: {
+                guard let idx = store.llmConfig.providers.firstIndex(where: { $0.id == entryId }) else { return "" }
+                return store.llmConfig.providers[idx].name
+            },
+            set: { newValue in
+                guard let idx = store.llmConfig.providers.firstIndex(where: { $0.id == entryId }) else { return }
+                let oldName = store.llmConfig.providers[idx].name
+                store.llmConfig.providers[idx].name = newValue
+                if store.llmConfig.defaultProvider == oldName {
+                    store.llmConfig.defaultProvider = newValue
+                }
+            }
+        )
+
+        return CardContainer(padding: 14) {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 8) {
+                    Text(entry.name.isEmpty ? "编辑 Provider" : entry.name)
+                        .font(.system(size: 13.5, weight: .semibold, design: .monospaced))
+                    if isDefault {
+                        Text("默认 Provider")
+                            .font(.system(size: 10, weight: .semibold))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color.green.opacity(0.18)))
+                            .foregroundStyle(Color.green)
+                    }
+                    Spacer()
+                    if !isDefault {
+                        Button("设为默认") {
+                            store.setDefaultLlmProvider(name: entry.name)
+                        }
+                        .controlSize(.small)
+                    }
+                    Button("删除", role: .destructive) {
+                        store.deleteLlmProvider(id: entryId)
+                    }
+                    .controlSize(.small)
+                }
+
+                Divider()
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Provider 名称")
+                            .font(.system(size: 11.5, weight: .medium))
+                        TextField("例如 ollama", text: nameBinding)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 12, design: .monospaced))
+                    }
+                    .frame(maxWidth: 210)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("接口地址（baseUrl）")
+                            .font(.system(size: 11.5, weight: .medium))
+                        TextField("http://127.0.0.1:11434/v1", text: providerBinding(id: entryId, \.baseUrl))
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 12, design: .monospaced))
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("API Key（本地 Ollama / LM Studio 可留空）")
+                        .font(.system(size: 11.5, weight: .medium))
+                    HStack(spacing: 6) {
+                        Group {
+                            if store.showLlmApiKey {
+                                TextField("可选：填入网关 Bearer Key", text: providerBinding(id: entryId, \.apiKey))
+                            } else {
+                                SecureField("可选：填入网关 Bearer Key", text: providerBinding(id: entryId, \.apiKey))
+                            }
+                        }
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 12, design: .monospaced))
+
+                        Button {
+                            store.showLlmApiKey.toggle()
+                        } label: {
+                            Image(systemName: store.showLlmApiKey ? "eye.slash" : "eye")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 28, height: 22)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help(store.showLlmApiKey ? "隐藏 API Key" : "显示 API Key")
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("默认模型（defaultModel）")
+                        .font(.system(size: 11.5, weight: .medium))
+                    HStack(spacing: 8) {
+                        TextField("例如 qwen2.5:14b", text: providerBinding(id: entryId, \.defaultModel))
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 12, design: .monospaced))
+                        Button {
+                            store.testSelectedLlmProvider()
+                        } label: {
+                            HStack(spacing: 5) {
+                                if store.isTestingLlm {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                } else {
+                                    Image(systemName: "bolt.horizontal.circle")
+                                }
+                                Text("测试连接并拉取模型")
+                            }
+                        }
+                        .disabled(store.isTestingLlm)
+                    }
+                }
+
+                if let result = store.llmTestResult, result.providerId == entryId {
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack(spacing: 6) {
+                            Image(systemName: result.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(result.ok ? Color.green : Color.orange)
+                            Text(result.summary)
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.primary)
+                            Spacer()
+                        }
+                        if !result.modelIds.isEmpty {
+                            let previewModels = Array(result.modelIds.prefix(12))
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 6)], alignment: .leading, spacing: 6) {
+                                ForEach(previewModels, id: \.self) { modelId in
+                                    Button {
+                                        if let idx = store.llmConfig.providers.firstIndex(where: { $0.id == entryId }) {
+                                            store.llmConfig.providers[idx].defaultModel = modelId
+                                        }
+                                    } label: {
+                                        Text(modelId)
+                                            .font(.system(size: 11, design: .monospaced))
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 4)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                    .fill(entry.defaultModel == modelId ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.05))
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill((result.ok ? Color.green : Color.orange).opacity(0.08))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder((result.ok ? Color.green : Color.orange).opacity(0.22), lineWidth: 1)
+                    )
+                }
+
+                DisclosureGroup("高级路由：三档模型池与回退列表（可选）", isExpanded: $store.showLlmAdvancedRouting) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        labeledMonoField("fast 档位（逗号分隔）", placeholder: "qwen2.5:7b, ...", text: providerBinding(id: entryId, \.fastTierText))
+                        labeledMonoField("balanced 档位（逗号分隔）", placeholder: "qwen2.5:14b, ...", text: providerBinding(id: entryId, \.balancedTierText))
+                        labeledMonoField("deep 档位（逗号分隔）", placeholder: "qwen2.5:32b, ...", text: providerBinding(id: entryId, \.deepTierText))
+                        labeledMonoField("fallbackModels 回退列表（逗号分隔）", placeholder: "备用模型列表", text: providerBinding(id: entryId, \.fallbackModelsText))
+                        labeledMonoField("apiKeyEnv 环境变量名（可选）", placeholder: "例如 OPENAI_API_KEY", text: providerBinding(id: entryId, \.apiKeyEnv))
+                        Text("保存时会无损保留 timeoutMs、quotaCooldownMs、maxConcurrency、minIntervalMs 与 headers 等原有高级字段。")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.top, 8)
+                }
+                .font(.system(size: 12, weight: .medium))
+            }
+        }
+    }
+
+    private func labeledMonoField(_ title: String, placeholder: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+            TextField(placeholder, text: text)
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 11.5, design: .monospaced))
+        }
+    }
+}
+
+// MARK: - Tab 5: Self-Hosted Remote Gateway
 
 struct RemoteGatewayView: View {
     @ObservedObject var store = AppStore.shared

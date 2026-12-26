@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execute, configureAccessPolicy } from '../mac-agent.mjs';
 import { createMacBlenderService } from '../mac-blender.mjs';
 import { createMacSandbox } from '../mac-sandbox.mjs';
+import { createMacLlmService } from '../mac-llm.mjs';
 
 function parseToolText(res) {
   return JSON.parse(res.content[0].text);
@@ -252,5 +253,30 @@ test('mac_shell enforces sandbox-exec kernel write protections in both backgroun
   } finally {
     configureAccessPolicy({ mode: 'restricted', allowedRoots: [os.homedir()], writeRoots: [os.homedir()], sandboxMode: 'off' });
     fs.rmSync(rootBase, { recursive: true, force: true });
+  }
+});
+
+test('llm-providers.example.json uses object map format accepted by mac-llm.mjs', async () => {
+  const examplePath = path.resolve('llm-providers.example.json');
+  const parsed = JSON.parse(fs.readFileSync(examplePath, 'utf8'));
+  assert.equal(typeof parsed.providers, 'object');
+  assert.equal(Array.isArray(parsed.providers), false);
+  assert.ok(parsed.defaultProvider && parsed.providers[parsed.defaultProvider]);
+  assert.equal(typeof parsed.providers[parsed.defaultProvider].baseUrl, 'string');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcp-llm-example-'));
+  try {
+    fs.copyFileSync(examplePath, path.join(tmpDir, 'llm-providers.json'));
+    const svc = createMacLlmService({ dataDir: tmpDir });
+    await assert.rejects(
+      () => svc.execute({ action: 'models', timeoutMs: 1000 }),
+      err => {
+        const msg = err?.message || String(err);
+        assert.doesNotMatch(msg, /Invalid LLM config|Unknown LLM provider|LLM config not found/);
+        return true;
+      }
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

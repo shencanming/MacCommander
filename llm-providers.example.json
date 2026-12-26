@@ -1,11 +1,19 @@
 {
   "defaultProvider": "local",
-  "providers": [
-    {
-      "id": "local",
+  "providers": {
+    "local": {
       "baseUrl": "http://127.0.0.1:11434/v1",
       "apiKey": "",
-      "models": []
+      "defaultModel": "qwen2.5:14b",
+      "fallbackModels": [],
+      "tiers": {
+        "fast": ["qwen2.5:7b"],
+        "balanced": ["qwen2.5:14b"],
+        "deep": ["qwen2.5:32b"]
+      },
+      "maxConcurrency": 2,
+      "minIntervalMs": 200,
+      "timeoutMs": 60000
     }
-  ]
+  }
 }

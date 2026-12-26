@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="0 npm install" src="https://img.shields.io/badge/deps-0%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 35/35" src="https://img.shields.io/badge/tests-35%2F35-10b981?style=flat" />
+  <img alt="Tests 36/36" src="https://img.shields.io/badge/tests-36%2F36-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -137,7 +137,7 @@ safety_guarantees:
   - Built-in native desktop daemon (ScreenCaptureKit, UTF-16 chunked typing, drag/batch, double-Esc killswitch, mouse yield & cursor restore)
   - Chrome V2.1 guards ((tabId, ver) lock, expectedLabel, loop_breaker, hover visibleDelta)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
-tests: "npm test (35/35 passing)"
+tests: "npm test (36/36 passing)"
 ```
 
 ---
@@ -163,14 +163,14 @@ tests: "npm test (35/35 passing)"
 | `mac_browser` | Headless / CDP Chrome automation (uses vendored `ws@8.22.0`), with V2.1 `(tabId, ver)` version lock, `expectedLabel` guard, `loop_breaker`, and `hover visibleDelta` |
 | `mac_blender` | Running Blender instance connected via `private-mcp-blender-bridge.py` |
 | `mac_code` | Symbol navigation & editing (uses Python `ast` for `.py`; regex/brace matching for other languages — review complex edits) |
-| `mac_llm` | Optional offloading to an OpenAI-compatible gateway configured in `llm-providers.json` (disabled by default) |
+| `mac_llm` | Optional offloading to an OpenAI-compatible gateway — configure Ollama / LM Studio / custom gateways directly in `MacCommander.app` → **LLM Models** tab with one-click connection test (`0600` + auto write-deny), or via `llm-providers.json` |
 | `mac_desktop`, `mac_screenshot`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll` | Native macOS GUI control via the persistent daemon inside `MacCommander.app` (CLI / `vendor/ax-action` fallback), with `ScreenCaptureKit`, UTF-16 chunked typing, `drag`/`batch`, global double-`Esc` killswitch, and mouse yield/cursor restore; requires Accessibility & Screen Recording permissions |
 
 ---
 
 ## Manual Setup & Client Configuration
 
-If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **35** tests pass in ~1–2 seconds).
+If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **36** tests pass in ~1–2 seconds).
 
 ### Add to Gemini / ChatGPT / Claude Local MCP
 

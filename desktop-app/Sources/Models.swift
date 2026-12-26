@@ -5,6 +5,7 @@ enum NavTab: String, CaseIterable, Identifiable {
     case overview
     case permissions
     case security
+    case llm
     case remote
 
     var id: String { rawValue }
@@ -14,6 +15,7 @@ enum NavTab: String, CaseIterable, Identifiable {
         case .overview: return "概览与接入"
         case .permissions: return "系统权限"
         case .security: return "安全策略"
+        case .llm: return "扩展模型"
         case .remote: return "远程网关"
         }
     }
@@ -23,6 +25,7 @@ enum NavTab: String, CaseIterable, Identifiable {
         case .overview: return "bolt.horizontal.fill"
         case .permissions: return "hand.raised.fill"
         case .security: return "shield.lefthalf.filled"
+        case .llm: return "sparkles"
         case .remote: return "network"
         }
     }
@@ -32,6 +35,7 @@ enum NavTab: String, CaseIterable, Identifiable {
         case .overview: return Color(red: 0.16, green: 0.56, blue: 0.98)
         case .permissions: return Color(red: 0.36, green: 0.39, blue: 0.94)
         case .security: return Color(red: 0.12, green: 0.69, blue: 0.45)
+        case .llm: return Color(red: 0.58, green: 0.34, blue: 0.94)
         case .remote: return Color(red: 0.94, green: 0.55, blue: 0.15)
         }
     }
@@ -68,24 +72,21 @@ enum McpPreset: String, CaseIterable, Identifiable {
 
 enum SandboxMode: String, CaseIterable, Identifiable {
     case off
-    case readOnly = "read-only"
-    case workspaceWrite = "workspace-write"
+    case sandboxExec = "sandbox-exec"
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .off: return "关闭（推荐）"
-        case .readOnly: return "只读沙盒"
-        case .workspaceWrite: return "工作区写入"
+        case .off: return "关闭"
+        case .sandboxExec: return "写保护沙盒（推荐）"
         }
     }
 
     var hint: String {
         switch self {
-        case .off: return "依赖上方读写禁写目录策略拦截，兼容所有终端命令与 GUI 自动化。"
-        case .readOnly: return "通过 macOS sandbox-exec 强制终端命令只读访问允许目录。"
-        case .workspaceWrite: return "通过 macOS sandbox-exec 仅允许终端命令写入指定工作区目录。"
+        case .off: return "仅在文件工具层校验读写白名单，终端命令 mac_shell 不受内核沙盒限制。"
+        case .sandboxExec: return "通过 macOS sandbox-exec 在内核层锁定终端写入范围，强制保护禁写清单与 ~/.ssh 等敏感目录。"
         }
     }
 }
@@ -189,4 +190,202 @@ struct SelfCheckResult {
     let latencyMs: Int
     let summary: String
     let checkedAt: Date
+}
+
+enum LlmPreset: String, CaseIterable, Identifiable {
+    case ollama
+    case lmStudio
+    case openaiCompatible
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .ollama: return "Ollama"
+        case .lmStudio: return "LM Studio"
+        case .openaiCompatible: return "OpenAI 兼容"
+        }
+    }
+
+    var baseName: String {
+        switch self {
+        case .ollama: return "ollama"
+        case .lmStudio: return "lmstudio"
+        case .openaiCompatible: return "custom"
+        }
+    }
+
+    var defaultBaseUrl: String {
+        switch self {
+        case .ollama: return "http://127.0.0.1:11434/v1"
+        case .lmStudio: return "http://127.0.0.1:1234/v1"
+        case .openaiCompatible: return "https://api.openai.com/v1"
+        }
+    }
+
+    var defaultModel: String {
+        switch self {
+        case .ollama: return "qwen2.5:14b"
+        case .lmStudio: return ""
+        case .openaiCompatible: return "gpt-4o-mini"
+        }
+    }
+}
+
+struct LlmProviderEntry: Identifiable, Equatable {
+    let id: String
+    var name: String
+    var baseUrl: String
+    var apiKey: String
+    var apiKeyEnv: String
+    var defaultModel: String
+    var fallbackModelsText: String
+    var fastTierText: String
+    var balancedTierText: String
+    var deepTierText: String
+    var extraTiers: [String: Any]
+    var extraKeys: [String: Any]
+
+    static func == (lhs: LlmProviderEntry, rhs: LlmProviderEntry) -> Bool {
+        lhs.id == rhs.id &&
+        lhs.name == rhs.name &&
+        lhs.baseUrl == rhs.baseUrl &&
+        lhs.apiKey == rhs.apiKey &&
+        lhs.apiKeyEnv == rhs.apiKeyEnv &&
+        lhs.defaultModel == rhs.defaultModel &&
+        lhs.fallbackModelsText == rhs.fallbackModelsText &&
+        lhs.fastTierText == rhs.fastTierText &&
+        lhs.balancedTierText == rhs.balancedTierText &&
+        lhs.deepTierText == rhs.deepTierText
+    }
+
+    static func parseList(_ text: String) -> [String] {
+        text.split(whereSeparator: { $0 == "," || $0 == "，" || $0 == "\n" })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    static func formatList(_ value: Any?) -> String {
+        guard let arr = value as? [Any] else { return "" }
+        return arr.map { String(describing: $0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
+    }
+
+    static func fromDictionary(name: String, dict: [String: Any]) -> LlmProviderEntry {
+        let known: Set<String> = [
+            "baseUrl", "apiKey", "apiKeyEnv", "defaultModel", "fallbackModels", "tiers"
+        ]
+        var extras: [String: Any] = [:]
+        for (k, v) in dict where !known.contains(k) {
+            extras[k] = v
+        }
+        let tiersDict = (dict["tiers"] as? [String: Any]) ?? [:]
+        let knownTiers: Set<String> = ["fast", "balanced", "deep"]
+        var customTiers: [String: Any] = [:]
+        for (k, v) in tiersDict where !knownTiers.contains(k) {
+            customTiers[k] = v
+        }
+        return LlmProviderEntry(
+            id: UUID().uuidString,
+            name: name,
+            baseUrl: (dict["baseUrl"] as? String) ?? "",
+            apiKey: (dict["apiKey"] as? String) ?? "",
+            apiKeyEnv: (dict["apiKeyEnv"] as? String) ?? "",
+            defaultModel: (dict["defaultModel"] as? String) ?? "",
+            fallbackModelsText: formatList(dict["fallbackModels"]),
+            fastTierText: formatList(tiersDict["fast"]),
+            balancedTierText: formatList(tiersDict["balanced"]),
+            deepTierText: formatList(tiersDict["deep"]),
+            extraTiers: customTiers,
+            extraKeys: extras
+        )
+    }
+
+    func toDictionary() -> [String: Any] {
+        var dict = extraKeys
+        dict["baseUrl"] = baseUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+        dict["apiKey"] = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let envTrimmed = apiKeyEnv.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !envTrimmed.isEmpty {
+            dict["apiKeyEnv"] = envTrimmed
+        }
+        dict["defaultModel"] = defaultModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        dict["fallbackModels"] = Self.parseList(fallbackModelsText)
+        var tiersDict = extraTiers
+        let fast = Self.parseList(fastTierText)
+        let balanced = Self.parseList(balancedTierText)
+        let deep = Self.parseList(deepTierText)
+        if !fast.isEmpty { tiersDict["fast"] = fast }
+        if !balanced.isEmpty { tiersDict["balanced"] = balanced }
+        if !deep.isEmpty { tiersDict["deep"] = deep }
+        if !tiersDict.isEmpty {
+            dict["tiers"] = tiersDict
+        }
+        return dict
+    }
+}
+
+struct LlmProvidersConfig: Equatable {
+    var defaultProvider: String
+    var providers: [LlmProviderEntry]
+    var extraTopKeys: [String: Any]
+
+    static func == (lhs: LlmProvidersConfig, rhs: LlmProvidersConfig) -> Bool {
+        lhs.defaultProvider == rhs.defaultProvider &&
+        lhs.providers == rhs.providers
+    }
+
+    static func empty() -> LlmProvidersConfig {
+        LlmProvidersConfig(defaultProvider: "", providers: [], extraTopKeys: [:])
+    }
+
+    static func fromDictionary(_ dict: [String: Any]) -> LlmProvidersConfig {
+        let knownTop: Set<String> = ["defaultProvider", "providers"]
+        var topExtras: [String: Any] = [:]
+        for (k, v) in dict where !knownTop.contains(k) {
+            topExtras[k] = v
+        }
+        let defaultName = ((dict["defaultProvider"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var entries: [LlmProviderEntry] = []
+        if let provMap = dict["providers"] as? [String: Any] {
+            let sortedKeys = provMap.keys.sorted { lhs, rhs in
+                if lhs == defaultName { return true }
+                if rhs == defaultName { return false }
+                return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
+            }
+            for key in sortedKeys {
+                if let pDict = provMap[key] as? [String: Any] {
+                    entries.append(LlmProviderEntry.fromDictionary(name: key, dict: pDict))
+                }
+            }
+        }
+        let effectiveDefault = entries.contains(where: { $0.name == defaultName })
+            ? defaultName
+            : (entries.first?.name ?? "")
+        return LlmProvidersConfig(defaultProvider: effectiveDefault, providers: entries, extraTopKeys: topExtras)
+    }
+
+    func toDictionary() -> [String: Any] {
+        var dict = extraTopKeys
+        var provMap: [String: Any] = [:]
+        for entry in providers {
+            let trimmedName = entry.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedName.isEmpty else { continue }
+            provMap[trimmedName] = entry.toDictionary()
+        }
+        let def = defaultProvider.trimmingCharacters(in: .whitespacesAndNewlines)
+        dict["defaultProvider"] = provMap[def] != nil ? def : (provMap.keys.sorted().first ?? "")
+        dict["providers"] = provMap
+        return dict
+    }
+}
+
+struct LlmTestResult {
+    let ok: Bool
+    let providerId: String
+    let providerName: String
+    let modelIds: [String]
+    let summary: String
+    let testedAt: Date
 }
