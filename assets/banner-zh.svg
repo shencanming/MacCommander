@@ -1,0 +1,462 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 690" width="1000" height="690" fill="none" role="img" aria-label="MacCommander — Gemini / ChatGPT / Claude 网页端直连 Mac：内核级沙盒、防误点护栏、双击 Esc 急停、原生 Mac App">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1000" y2="690" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B0E16"/>
+      <stop offset="50%" stop-color="#0D1220"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="500" cy="190" r="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0B0E16" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="chipHalo" cx="500" cy="236" r="115" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#6366F1" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="chipBg" x1="462" y1="198" x2="538" y2="274" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19284A"/>
+      <stop offset="100%" stop-color="#0C1324"/>
+    </linearGradient>
+    <linearGradient id="cmdGrad" x1="478" y1="214" x2="522" y2="258" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#161C2B"/>
+      <stop offset="100%" stop-color="#101522"/>
+    </linearGradient>
+    <linearGradient id="paneBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111725"/>
+      <stop offset="100%" stop-color="#0C101B"/>
+    </linearGradient>
+    <linearGradient id="geminiGreen" gradientUnits="userSpaceOnUse" x1="7" x2="11" y1="15.5" y2="12">
+      <stop stop-color="#08B962"/>
+      <stop offset="1" stop-color="#08B962" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="geminiRed" gradientUnits="userSpaceOnUse" x1="8" x2="11.5" y1="5.5" y2="11">
+      <stop stop-color="#F94543"/>
+      <stop offset="1" stop-color="#F94543" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="geminiYellow" gradientUnits="userSpaceOnUse" x1="3.5" x2="17.5" y1="13.5" y2="12">
+      <stop stop-color="#FABC12"/>
+      <stop offset=".46" stop-color="#FABC12" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="chipGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="pulseBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="outerClip">
+      <rect x="0.5" y="0.5" width="999" height="689" rx="18"/>
+    </clipPath>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+      /* Synchronized 9s 3-phase cycle (Phase 1 visible at t=0 for crisp static snapshots) */
+      @keyframes phase1 {
+        0%, 29% { opacity: 1; }
+        33%, 96% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      @keyframes phase2 {
+        0%, 29% { opacity: 0; }
+        33%, 62% { opacity: 1; }
+        66%, 100% { opacity: 0; }
+      }
+      @keyframes phase3 {
+        0%, 62% { opacity: 0; }
+        66%, 95% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      @keyframes flowTrace {
+        from { stroke-dashoffset: 320; }
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes pulseDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+      @keyframes blink {
+        0%, 48% { opacity: 1; }
+        52%, 100% { opacity: 0.18; }
+      }
+
+      .p1 { animation: phase1 9s ease-in-out infinite; }
+      .p2 { animation: phase2 9s ease-in-out infinite; opacity: 0; }
+      .p3 { animation: phase3 9s ease-in-out infinite; opacity: 0; }
+
+      .flow-1 { stroke-dasharray: 42 278; animation: flowTrace 2.8s linear infinite; }
+      .flow-2 { stroke-dasharray: 28 292; animation: flowTrace 2.2s linear -0.8s infinite; }
+      .flow-3 { stroke-dasharray: 42 278; animation: flowTrace 2.8s linear -1.5s infinite; }
+      .flow-b1 { stroke-dasharray: 38 282; animation: flowTrace 2.6s linear -0.3s infinite; }
+      .flow-b2 { stroke-dasharray: 20 300; animation: flowTrace 2.0s linear -1.0s infinite; }
+      .flow-b3 { stroke-dasharray: 38 282; animation: flowTrace 2.6s linear -1.8s infinite; }
+
+      .online-dot { transform-origin: 166px 476px; animation: pulseDot 2s ease-in-out infinite; }
+      .cursor-blink { animation: blink 1.1s steps(1, end) infinite; }
+
+
+      /* Synchronized 12s 4-pillar subtle border highlight + upward trace pulses */
+      @keyframes m1 { 0%, 21% { opacity: 1; } 25%, 96% { opacity: 0; } 100% { opacity: 1; } }
+      @keyframes m2 { 0%, 21% { opacity: 0; } 25%, 46% { opacity: 1; } 50%, 100% { opacity: 0; } }
+      @keyframes m3 { 0%, 46% { opacity: 0; } 50%, 71% { opacity: 1; } 75%, 100% { opacity: 0; } }
+      @keyframes m4 { 0%, 71% { opacity: 0; } 75%, 96% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes flowUp { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+      @keyframes keyTap { 0%, 12%, 28%, 100% { transform: translateY(0px); } 6%, 22% { transform: translateY(1.6px); } }
+      @keyframes arrowBeat { 0%, 100% { transform: translateX(0px); opacity: 0.72; } 50% { transform: translateX(2.5px); opacity: 1; } }
+
+      .mp1 { animation: m1 12s ease-in-out infinite; }
+      .mp2 { animation: m2 12s ease-in-out infinite; opacity: 0; }
+      .mp3 { animation: m3 12s ease-in-out infinite; opacity: 0; }
+      .mp4 { animation: m4 12s ease-in-out infinite; opacity: 0; }
+      .up1 { stroke-dasharray: 16 64; animation: flowUp 2.2s linear infinite; }
+      .up2 { stroke-dasharray: 16 64; animation: flowUp 2.2s linear -0.55s infinite; }
+      .up3 { stroke-dasharray: 16 64; animation: flowUp 2.2s linear -1.1s infinite; }
+      .up4 { stroke-dasharray: 16 64; animation: flowUp 2.2s linear -1.65s infinite; }
+      .esc-tap { animation: keyTap 3.0s ease-in-out infinite; }
+      .arrow-beat { animation: arrowBeat 1.8s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .mp1 { animation: none; opacity: 1; }
+        .mp2, .mp3, .mp4 { animation: none; opacity: 0; }
+        .up1, .up2, .up3, .up4, .esc-tap, .arrow-beat { animation: none; }
+
+        .p1 { animation: none; opacity: 1; }
+        .p2, .p3 { animation: none; opacity: 0; }
+        .flow-1, .flow-2, .flow-3, .flow-b1, .flow-b2, .flow-b3, .online-dot, .cursor-blink { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#outerClip)">
+    <!-- Background -->
+    <rect width="1000" height="690" fill="url(#bg)"/>
+    <rect width="1000" height="690" fill="url(#topGlow)"/>
+    <circle cx="500" cy="236" r="115" fill="url(#chipHalo)"/>
+
+    <!-- ==================== CIRCUIT TRACES (TOP -> CHIP) ==================== -->
+    <g stroke="#25314D" stroke-width="1.6" stroke-linecap="round">
+      <path d="M 206 148 C 206 178, 482 152, 482 188"/>
+      <path d="M 500 148 L 500 188"/>
+      <path d="M 794 148 C 794 178, 518 152, 518 188"/>
+    </g>
+    <g filter="url(#pulseBlur)" stroke-width="2.4" stroke-linecap="round">
+      <path d="M 206 148 C 206 178, 482 152, 482 188" stroke="#38BDF8" class="flow-1"/>
+      <path d="M 500 148 L 500 188" stroke="#34D399" class="flow-2"/>
+      <path d="M 794 148 C 794 178, 518 152, 518 188" stroke="#F59E0B" class="flow-3"/>
+    </g>
+
+    <!-- ==================== CIRCUIT TRACES (CHIP -> 3 PANES) ==================== -->
+    <g stroke="#25314D" stroke-width="1.6" stroke-linecap="round">
+      <path d="M 482 284 C 482 308, 209 294, 209 318"/>
+      <path d="M 500 284 L 500 318"/>
+      <path d="M 518 284 C 518 308, 791 294, 791 318"/>
+    </g>
+    <g filter="url(#pulseBlur)" stroke-width="2.4" stroke-linecap="round">
+      <path d="M 482 284 C 482 308, 209 294, 209 318" stroke="#38BDF8" class="flow-b1"/>
+      <path d="M 500 284 L 500 318" stroke="#34D399" class="flow-b2"/>
+      <path d="M 518 284 C 518 308, 791 294, 791 318" stroke="#818CF8" class="flow-b3"/>
+    </g>
+
+    <!-- ==================== TOP TIER: FLOATING PROMPT BUBBLES ==================== -->
+    <!-- Phase 1: Gemini -->
+    <g class="p1">
+      <rect x="86" y="22" width="240" height="30" rx="15" fill="#0F1F38" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="1.2"/>
+      <circle cx="105" cy="37" r="3.5" fill="#38BDF8"/>
+      <text x="117" y="41" fill="#E0F2FE" font-size="11.5" font-weight="500" class="sans">"Run npm test &amp; check status"</text>
+      <path d="M 200 52 L 206 59 L 212 52" fill="#0F1F38" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="1.2"/>
+    </g>
+    <!-- Phase 2: ChatGPT -->
+    <g class="p2">
+      <rect x="372" y="22" width="256" height="30" rx="15" fill="#0D2620" stroke="#34D399" stroke-opacity="0.7" stroke-width="1.2"/>
+      <circle cx="391" cy="37" r="3.5" fill="#34D399"/>
+      <text x="403" y="41" fill="#D1FAE5" font-size="11.5" font-weight="500" class="sans">"Edit config with SHA-256 backup"</text>
+      <path d="M 494 52 L 500 59 L 506 52" fill="#0D2620" stroke="#34D399" stroke-opacity="0.7" stroke-width="1.2"/>
+    </g>
+    <!-- Phase 3: Claude -->
+    <g class="p3">
+      <rect x="674" y="22" width="240" height="30" rx="15" fill="#291D0F" stroke="#F59E0B" stroke-opacity="0.7" stroke-width="1.2"/>
+      <circle cx="693" cy="37" r="3.5" fill="#F59E0B"/>
+      <text x="705" y="41" fill="#FEF3C7" font-size="11.5" font-weight="500" class="sans">"Inspect window &amp; click Deploy"</text>
+      <path d="M 788 52 L 794 59 L 800 52" fill="#291D0F" stroke="#F59E0B" stroke-opacity="0.7" stroke-width="1.2"/>
+    </g>
+
+    <!-- ==================== TOP TIER: 3 AI CLIENT CARDS ==================== -->
+    <!-- Card 1: Gemini (x=86, y=66, w=240, h=82) -->
+    <g>
+      <rect x="86" y="66" width="240" height="82" rx="14" fill="url(#cardBg)" stroke="#232B3E" stroke-width="1.2"/>
+      <rect x="86" y="66" width="240" height="82" rx="14" stroke="#38BDF8" stroke-width="1.6" class="p1"/>
+      <rect x="108" y="87" width="40" height="40" rx="10" fill="#F8FAFC"/>
+      <g transform="translate(116,95)">
+        <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF"/>
+        <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#geminiGreen)"/>
+        <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#geminiRed)"/>
+        <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#geminiYellow)"/>
+      </g>
+      <text x="162" y="104" fill="#F8FAFC" font-size="16" font-weight="700" class="sans">Gemini</text>
+      <text x="162" y="123" fill="#94A3B8" font-size="11.5" class="sans">Web · Local MCP</text>
+      <circle cx="304" cy="107" r="4" fill="#38BDF8" opacity="0.25"/>
+      <circle cx="304" cy="107" r="2.2" fill="#38BDF8" class="p1"/>
+    </g>
+
+    <!-- Card 2: ChatGPT (x=380, y=66, w=240, h=82) -->
+    <g>
+      <rect x="380" y="66" width="240" height="82" rx="14" fill="url(#cardBg)" stroke="#232B3E" stroke-width="1.2"/>
+      <rect x="380" y="66" width="240" height="82" rx="14" stroke="#34D399" stroke-width="1.6" class="p2"/>
+      <rect x="402" y="87" width="40" height="40" rx="10" fill="#F8FAFC"/>
+      <g transform="translate(410,95)">
+        <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" fill="#0F172A"/>
+      </g>
+      <text x="456" y="104" fill="#F8FAFC" font-size="16" font-weight="700" class="sans">ChatGPT</text>
+      <text x="456" y="123" fill="#94A3B8" font-size="11.5" class="sans">Web · Local MCP</text>
+      <circle cx="598" cy="107" r="4" fill="#34D399" opacity="0.25"/>
+      <circle cx="598" cy="107" r="2.2" fill="#34D399" class="p2"/>
+    </g>
+
+    <!-- Card 3: Claude (x=674, y=66, w=240, h=82) -->
+    <g>
+      <rect x="674" y="66" width="240" height="82" rx="14" fill="url(#cardBg)" stroke="#232B3E" stroke-width="1.2"/>
+      <rect x="674" y="66" width="240" height="82" rx="14" stroke="#F59E0B" stroke-width="1.6" class="p3"/>
+      <rect x="696" y="87" width="40" height="40" rx="10" fill="#F8FAFC"/>
+      <g transform="translate(704,95)">
+        <path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" fill="#D97757"/>
+      </g>
+      <text x="750" y="104" fill="#F8FAFC" font-size="16" font-weight="700" class="sans">Claude</text>
+      <text x="750" y="123" fill="#94A3B8" font-size="11.5" class="sans">Desktop · Local MCP</text>
+      <circle cx="892" cy="107" r="4" fill="#F59E0B" opacity="0.25"/>
+      <circle cx="892" cy="107" r="2.2" fill="#F59E0B" class="p3"/>
+    </g>
+
+    <!-- ==================== MIDDLE TIER: MACCOMMANDER CHIP ==================== -->
+    <!-- IC Pins -->
+    <g stroke="#64748B" stroke-width="2.2" stroke-linecap="round">
+      <line x1="482" y1="188" x2="482" y2="198"/>
+      <line x1="500" y1="188" x2="500" y2="198"/>
+      <line x1="518" y1="188" x2="518" y2="198"/>
+      <line x1="482" y1="274" x2="482" y2="284"/>
+      <line x1="500" y1="274" x2="500" y2="284"/>
+      <line x1="518" y1="274" x2="518" y2="284"/>
+    </g>
+    <!-- Chip body -->
+    <rect x="462" y="198" width="76" height="76" rx="18" fill="url(#chipBg)" stroke="url(#cmdGrad)" stroke-width="1.8" filter="url(#chipGlow)"/>
+    <!-- Seamless Command (⌘) glyph centered at (500, 236) -->
+    <path
+      d="M 484 226 A 7 7 0 1 1 491 219 L 491 253 A 7 7 0 1 1 484 246 L 516 246 A 7 7 0 1 1 509 253 L 509 219 A 7 7 0 1 1 516 226 Z"
+      stroke="url(#cmdGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"
+    />
+    <!-- Centered >_ prompt with blinking cursor -->
+    <path d="M 495.5 232.5 L 499.5 236 L 495.5 239.5" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="501.5" y1="239.5" x2="505.5" y2="239.5" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" class="cursor-blink"/>
+
+    <!-- Left flank label -->
+    <text x="442" y="231" text-anchor="end" fill="#94A3B8" font-size="10.5" font-weight="700" letter-spacing="1.4" class="sans">MACCOMMANDER</text>
+    <text x="442" y="248" text-anchor="end" fill="#64748B" font-size="10.5" class="mono">local-ipc.sock · localOnly</text>
+
+    <!-- Right flank live synchronized tool-call pill -->
+    <g>
+      <rect x="558" y="220" width="268" height="32" rx="8" fill="#101726" stroke="#25314D" stroke-width="1.2"/>
+      <!-- Phase 1 -->
+      <g class="p1">
+        <text x="572" y="240" fill="#34D399" font-size="11.5" font-weight="700" class="mono">✓</text>
+        <text x="588" y="240" fill="#7DD3FC" font-size="11" font-weight="600" class="mono">mac_shell</text>
+        <text x="662" y="240" fill="#CBD5E1" font-size="11" class="mono">npm test (43/43)</text>
+      </g>
+      <!-- Phase 2 -->
+      <g class="p2">
+        <text x="572" y="240" fill="#34D399" font-size="11.5" font-weight="700" class="mono">✓</text>
+        <text x="588" y="240" fill="#6EE7B7" font-size="11" font-weight="600" class="mono">mac_write_file</text>
+        <text x="692" y="240" fill="#CBD5E1" font-size="11" class="mono">sha256 ok</text>
+      </g>
+      <!-- Phase 3 -->
+      <g class="p3">
+        <text x="572" y="240" fill="#34D399" font-size="11.5" font-weight="700" class="mono">✓</text>
+        <text x="588" y="240" fill="#FCD34D" font-size="11" font-weight="600" class="mono">mac_desktop</text>
+        <text x="676" y="240" fill="#CBD5E1" font-size="11" class="mono">AXPress @s1:e4</text>
+      </g>
+    </g>
+
+    <!-- ==================== BOTTOM TIER: YOUR MAC 3-PANE CARD ==================== -->
+    <rect x="56" y="318" width="888" height="176" rx="14" fill="#101522" stroke="#25314D" stroke-width="1.2"/>
+
+    <!-- PANE 1: Files & Backups (x=72, y=334, w=274, h=116) -->
+    <g>
+      <rect x="72" y="334" width="274" height="116" rx="10" fill="url(#paneBg)" stroke="#1E293B" stroke-width="1"/>
+      <path d="M 88 349 H 96 L 98.5 352 H 106 A 2 2 0 0 1 108 354 V 361 A 2 2 0 0 1 106 363 H 88 A 2 2 0 0 1 86 361 V 351 A 2 2 0 0 1 88 349 Z" stroke="#38BDF8" stroke-width="1.6" fill="none"/>
+      <text x="116" y="361" fill="#E2E8F0" font-size="12" font-weight="600" class="sans">Files &amp; Backups</text>
+      <line x1="86" y1="372" x2="332" y2="372" stroke="#1E293B" stroke-width="1"/>
+      <text x="88" y="390" fill="#CBD5E1" font-size="10.5" class="mono">agent.json</text>
+      <text x="330" y="390" text-anchor="end" fill="#64748B" font-size="10" class="mono">sandbox</text>
+      <text x="88" y="408" fill="#CBD5E1" font-size="10.5" class="mono">backups/4a9c</text>
+      <text x="330" y="408" text-anchor="end" fill="#64748B" font-size="10" class="mono">auto</text>
+      <text x="88" y="426" fill="#CBD5E1" font-size="10.5" class="mono">report.pdf</text>
+      <text x="330" y="426" text-anchor="end" fill="#64748B" font-size="10" class="mono">extracted</text>
+      <text x="88" y="440" fill="#34D399" font-size="10" font-weight="600" class="mono">✓ atomic write + sha256</text>
+    </g>
+
+    <!-- PANE 2: Terminal (x=363, y=334, w=274, h=116) -->
+    <g>
+      <rect x="363" y="334" width="274" height="116" rx="10" fill="url(#paneBg)" stroke="#1E293B" stroke-width="1"/>
+      <text x="379" y="361" fill="#34D399" font-size="12" font-weight="700" class="mono">&gt;_</text>
+      <text x="401" y="361" fill="#E2E8F0" font-size="12" font-weight="600" class="sans">Terminal</text>
+      <line x1="377" y1="372" x2="623" y2="372" stroke="#1E293B" stroke-width="1"/>
+      <text x="379" y="390" fill="#94A3B8" font-size="10.5" class="mono">$ npm test</text>
+      <text x="379" y="408" fill="#34D399" font-size="10.5" class="mono">PASS</text>
+      <text x="415" y="408" fill="#CBD5E1" font-size="10.5" class="mono">mac-desktop.test.mjs</text>
+      <text x="379" y="426" fill="#34D399" font-size="10.5" class="mono">PASS</text>
+      <text x="415" y="426" fill="#CBD5E1" font-size="10.5" class="mono">property.test.mjs</text>
+      <text x="379" y="440" fill="#34D399" font-size="10" font-weight="600" class="mono">✓ 43/43 passed · &lt;=15s cap</text>
+    </g>
+
+    <!-- PANE 3: Desktop & Apps (x=654, y=334, w=274, h=116) -->
+    <g>
+      <rect x="654" y="334" width="274" height="116" rx="10" fill="url(#paneBg)" stroke="#1E293B" stroke-width="1"/>
+      <text x="670" y="361" fill="#818CF8" font-size="13" font-weight="700" class="sans">⌘</text>
+      <text x="690" y="361" fill="#E2E8F0" font-size="12" font-weight="600" class="sans">Desktop &amp; Apps</text>
+      <line x1="668" y1="372" x2="914" y2="372" stroke="#1E293B" stroke-width="1"/>
+      <!-- Row 1 -->
+      <text x="670" y="390" fill="#CBD5E1" font-size="10.5" class="mono">AX UI Tree</text>
+      <rect x="780" y="383" width="82" height="6" rx="3" fill="#1E293B"/>
+      <rect x="780" y="383" width="76" height="6" rx="3" fill="#38BDF8"/>
+      <text x="912" y="390" text-anchor="end" fill="#7DD3FC" font-size="9.5" class="mono">ready</text>
+      <!-- Row 2 -->
+      <text x="670" y="408" fill="#CBD5E1" font-size="10.5" class="mono">Chrome CDP</text>
+      <rect x="780" y="401" width="82" height="6" rx="3" fill="#1E293B"/>
+      <rect x="780" y="401" width="64" height="6" rx="3" fill="#34D399"/>
+      <text x="912" y="408" text-anchor="end" fill="#6EE7B7" font-size="9.5" class="mono">live</text>
+      <!-- Row 3 -->
+      <text x="670" y="426" fill="#CBD5E1" font-size="10.5" class="mono">Blender 3D</text>
+      <rect x="780" y="419" width="82" height="6" rx="3" fill="#1E293B"/>
+      <rect x="780" y="419" width="48" height="6" rx="3" fill="#818CF8"/>
+      <text x="912" y="426" text-anchor="end" fill="#A5B4FC" font-size="9.5" class="mono">bridge</text>
+      <!-- Row 4 -->
+      <text x="670" y="442" fill="#94A3B8" font-size="10" class="mono">mac_llm</text>
+      <rect x="780" y="435" width="82" height="6" rx="3" fill="#1E293B"/>
+      <rect x="780" y="435" width="28" height="6" rx="3" fill="#F59E0B"/>
+      <text x="912" y="442" text-anchor="end" fill="#FCD34D" font-size="9.5" class="mono">opt-in</text>
+    </g>
+
+    <!-- Footer status bar -->
+    <line x1="56" y1="459" x2="944" y2="459" stroke="#1E293B" stroke-width="1"/>
+    <!-- Laptop icon -->
+    <rect x="74" y="469" width="16" height="11" rx="2" stroke="#94A3B8" stroke-width="1.4" fill="none"/>
+    <line x1="70" y1="482" x2="94" y2="482" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="102" y="480" fill="#E2E8F0" font-size="11.5" font-weight="600" class="sans">Your Mac</text>
+    <circle cx="166" cy="476" r="3.4" fill="#34D399" class="online-dot"/>
+    <text x="176" y="480" fill="#34D399" font-size="11" font-weight="500" class="sans">online</text>
+    <text x="926" y="480" text-anchor="end" fill="#64748B" font-size="10.5" class="mono">macOS · Node 22+ · Zero npm install</text>
+
+    <!-- ==================== UPWARD TRACES (4 MOAT PILLARS -> YOUR MAC) ==================== -->
+    <g stroke="#25314D" stroke-width="1.6" stroke-linecap="round">
+      <path d="M 161 534 L 161 494"/>
+      <path d="M 387 534 L 387 494"/>
+      <path d="M 613 534 L 613 494"/>
+      <path d="M 839 534 L 839 494"/>
+    </g>
+    <g filter="url(#pulseBlur)" stroke-width="2.4" stroke-linecap="round">
+      <path d="M 161 534 L 161 494" stroke="#34D399" class="up1"/>
+      <path d="M 387 534 L 387 494" stroke="#38BDF8" class="up2"/>
+      <path d="M 613 534 L 613 494" stroke="#FB7185" class="up3"/>
+      <path d="M 839 534 L 839 494" stroke="#818CF8" class="up4"/>
+    </g>
+    <!-- Connector dots on Your Mac bottom edge -->
+    <circle cx="161" cy="494" r="2.8" fill="#34D399"/>
+    <circle cx="387" cy="494" r="2.8" fill="#38BDF8"/>
+    <circle cx="613" cy="494" r="2.8" fill="#FB7185"/>
+    <circle cx="839" cy="494" r="2.8" fill="#818CF8"/>
+
+    <!-- ==================== 4 COMPACT CORE MOAT CARDS (x=56..944, y=534..666) ==================== -->
+    <!-- Card 1: Kernel Sandbox (Emerald) -->
+    <g>
+      <rect x="56" y="534" width="210" height="132" rx="12" fill="url(#cardBg)" stroke="#232B3E" stroke-width="1.2"/>
+      <rect x="56" y="534" width="210" height="132" rx="12" stroke="#34D399" stroke-width="1.5" class="mp1"/>
+      <rect x="72" y="550" width="28" height="28" rx="8" fill="#10B981" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.4"/>
+      <path d="M86 556.5L91.5 558.8V563C91.5 566.6 89.2 569.3 86 570.3C82.8 569.3 80.5 566.6 80.5 563V558.8L86 556.5Z" stroke="#34D399" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M83.6 563.1L85.3 564.8L88.6 561.5" stroke="#34D399" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="109" y="569" fill="#F8FAFC" font-size="13.5" font-weight="700" class="sans">内核级沙盒</text>
+
+      <!-- Visual Strip -->
+      <rect x="72" y="590" width="178" height="36" rx="8" fill="url(#paneBg)" stroke="#1E293B"/>
+      <text x="84" y="612" fill="#A7F3D0" font-size="9.6" class="mono">~/work</text>
+      <text x="132" y="612" fill="#34D399" font-size="10" font-weight="700" class="mono">✓</text>
+      <line x1="156" y1="598" x2="156" y2="618" stroke="#34D399" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.65"/>
+      <text x="169" y="612" fill="#FECDD3" font-size="9.6" class="mono">~/.ssh</text>
+      <text x="229" y="612" fill="#FB7185" font-size="10" font-weight="700" class="mono">✕</text>
+
+      <text x="161" y="649" text-anchor="middle" fill="#94A3B8" font-size="9.8" class="mono">sandbox-exec · denyRead</text>
+    </g>
+
+    <!-- Card 2: Anti-Misclick (Sky) -->
+    <g>
+      <rect x="282" y="534" width="210" height="132" rx="12" fill="url(#cardBg)" stroke="#232B3E" stroke-width="1.2"/>
+      <rect x="282" y="534" width="210" height="132" rx="12" stroke="#38BDF8" stroke-width="1.5" class="mp2"/>
+      <rect x="298" y="550" width="28" height="28" rx="8" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.4"/>
+      <circle cx="312" cy="564" r="6" stroke="#38BDF8" stroke-width="1.5"/>
+      <circle cx="312" cy="564" r="2" fill="#7DD3FC"/>
+      <text x="335" y="569" fill="#F8FAFC" font-size="13.5" font-weight="700" class="sans">防误点护栏</text>
+
+      <!-- Visual Strip -->
+      <rect x="298" y="590" width="178" height="36" rx="8" fill="url(#paneBg)" stroke="#1E293B"/>
+      <text x="311" y="611.5" fill="#BAE6FD" font-size="9.5" class="mono">tab#3 · v5</text>
+      <rect x="388" y="598" width="76" height="20" rx="5" fill="#3B1D06" stroke="#F59E0B" stroke-opacity="0.65"/>
+      <text x="426" y="611.5" text-anchor="middle" fill="#FCD34D" font-size="8.7" font-weight="700" class="mono">STALE_VER</text>
+
+      <text x="387" y="649" text-anchor="middle" fill="#94A3B8" font-size="9.8" class="mono">(tab, ver) · loop_breaker</text>
+    </g>
+
+    <!-- Card 3: Esc Killswitch (Rose) -->
+    <g>
+      <rect x="508" y="534" width="210" height="132" rx="12" fill="url(#cardBg)" stroke="#232B3E" stroke-width="1.2"/>
+      <rect x="508" y="534" width="210" height="132" rx="12" stroke="#FB7185" stroke-width="1.5" class="mp3"/>
+      <rect x="524" y="550" width="28" height="28" rx="8" fill="#FB7185" fill-opacity="0.16" stroke="#FB7185" stroke-opacity="0.4"/>
+      <rect x="530.5" y="559" width="15" height="10" rx="2" stroke="#FDA4AF" stroke-width="1.4"/>
+      <text x="538" y="566.4" text-anchor="middle" fill="#FFE4E6" font-size="5.8" font-weight="700" class="mono">ESC</text>
+      <text x="561" y="569" fill="#F8FAFC" font-size="13.5" font-weight="700" class="sans">双击 Esc 急停</text>
+
+      <!-- Visual Strip -->
+      <rect x="524" y="590" width="178" height="36" rx="8" fill="url(#paneBg)" stroke="#1E293B"/>
+      <g class="esc-tap">
+        <rect x="538" y="597" width="60" height="22" rx="5" fill="#2A1621" stroke="#FB7185" stroke-opacity="0.72" stroke-width="1.1"/>
+        <text x="568" y="611.5" text-anchor="middle" fill="#FFE4E6" font-size="9.5" font-weight="700" class="mono">Esc ×2</text>
+      </g>
+      <text x="649" y="611.5" text-anchor="middle" fill="#FCD34D" font-size="9.5" class="mono">↩ restore</text>
+
+      <text x="613" y="649" text-anchor="middle" fill="#94A3B8" font-size="9.8" class="mono">HALT 2.5s · cursor yield</text>
+    </g>
+
+    <!-- Card 4: Native Mac App (Indigo) -->
+    <g>
+      <rect x="734" y="534" width="210" height="132" rx="12" fill="url(#cardBg)" stroke="#232B3E" stroke-width="1.2"/>
+      <rect x="734" y="534" width="210" height="132" rx="12" stroke="#818CF8" stroke-width="1.5" class="mp4"/>
+      <rect x="750" y="550" width="28" height="28" rx="8" fill="#818CF8" fill-opacity="0.16" stroke="#818CF8" stroke-opacity="0.4"/>
+      <rect x="757" y="557" width="14" height="14" rx="3" stroke="#A5B4FC" stroke-width="1.5"/>
+      <line x1="757" y1="561.5" x2="771" y2="561.5" stroke="#A5B4FC" stroke-width="1.3"/>
+      <text x="787" y="569" fill="#F8FAFC" font-size="13.5" font-weight="700" class="sans">原生 Mac App</text>
+
+      <!-- Visual Strip -->
+      <rect x="750" y="590" width="178" height="36" rx="8" fill="url(#paneBg)" stroke="#1E293B"/>
+      <rect x="760" y="598" width="52" height="20" rx="10" fill="#064E3B" fill-opacity="0.7" stroke="#10B981" stroke-opacity="0.5"/>
+      <circle cx="772" cy="608" r="2.6" fill="#34D399"/>
+      <text x="780" y="611.3" fill="#A7F3D0" font-size="8.8" font-weight="600" class="mono">IPC</text>
+      <text x="822" y="611.5" fill="#C7D2FE" font-size="8.8" font-weight="700" class="mono">.dmg</text>
+      <path d="M 852 608 H 868 M 864.2 604.6 L 868.5 608 L 864.2 611.4" stroke="#818CF8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="arrow-beat"/>
+      <text x="875" y="611.5" fill="#BAE6FD" font-size="8.8" font-weight="600" class="mono">/Apps</text>
+
+      <text x="839" y="649" text-anchor="middle" fill="#94A3B8" font-size="9.8" class="mono">SwiftUI · Node 22 · EN/中</text>
+    </g>
+  </g>
+
+  <!-- Outer hairline border -->
+  <rect x="0.5" y="0.5" width="999" height="689" rx="18" stroke="#1F2937"/>
+</svg>
