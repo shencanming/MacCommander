@@ -357,24 +357,24 @@
     <text x="176" y="480" fill="#34D399" font-size="11" font-weight="500" class="sans">online</text>
     <text x="926" y="480" text-anchor="end" fill="#64748B" font-size="10.5" class="mono">macOS · Node 22+ · Zero npm install</text>
 
-    <!-- ==================== UPWARD TRACES (4 MOAT PILLARS -> YOUR MAC) ==================== -->
+    <!-- ==================== DOWNWARD TRACES (YOUR MAC -> 4 MOAT PILLARS) ==================== -->
     <g stroke="#25314D" stroke-width="1.6" stroke-linecap="round">
-      <path d="M 161 534 L 161 494"/>
-      <path d="M 387 534 L 387 494"/>
-      <path d="M 613 534 L 613 494"/>
-      <path d="M 839 534 L 839 494"/>
+      <path d="M 161 494 L 161 534"/>
+      <path d="M 387 494 L 387 534"/>
+      <path d="M 613 494 L 613 534"/>
+      <path d="M 839 494 L 839 534"/>
     </g>
     <g filter="url(#pulseBlur)" stroke-width="2.4" stroke-linecap="round">
-      <path d="M 161 534 L 161 494" stroke="#34D399" class="up1"/>
-      <path d="M 387 534 L 387 494" stroke="#38BDF8" class="up2"/>
-      <path d="M 613 534 L 613 494" stroke="#FB7185" class="up3"/>
-      <path d="M 839 534 L 839 494" stroke="#818CF8" class="up4"/>
+      <path d="M 161 494 L 161 534" stroke="#34D399" class="up1"/>
+      <path d="M 387 494 L 387 534" stroke="#38BDF8" class="up2"/>
+      <path d="M 613 494 L 613 534" stroke="#FB7185" class="up3"/>
+      <path d="M 839 494 L 839 534" stroke="#818CF8" class="up4"/>
     </g>
-    <!-- Connector dots on Your Mac bottom edge -->
-    <circle cx="161" cy="494" r="2.8" fill="#34D399"/>
-    <circle cx="387" cy="494" r="2.8" fill="#38BDF8"/>
-    <circle cx="613" cy="494" r="2.8" fill="#FB7185"/>
-    <circle cx="839" cy="494" r="2.8" fill="#818CF8"/>
+    <!-- Connector dots on moat cards top edge -->
+    <circle cx="161" cy="534" r="2.8" fill="#34D399"/>
+    <circle cx="387" cy="534" r="2.8" fill="#38BDF8"/>
+    <circle cx="613" cy="534" r="2.8" fill="#FB7185"/>
+    <circle cx="839" cy="534" r="2.8" fill="#818CF8"/>
 
     <!-- ==================== 4 COMPACT CORE MOAT CARDS (x=56..944, y=534..666) ==================== -->
     <!-- Card 1: Kernel Sandbox (Emerald) -->
