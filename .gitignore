@@ -23,3 +23,8 @@ node_modules/
 
 # Compiled helper binaries
 vendor/ax-action
+
+# Desktop app build artifacts
+dist/
+desktop-app/.build/
+*.dmg

@@ -26,10 +26,10 @@ async function waitForFile(filePath, timeoutMs = 5000) {
   return false;
 }
 
-async function runMcpSession({ entryPath, dataDir, cwd = REPO_DIR, calls = [] }) {
+async function runMcpSession({ entryPath, dataDir, cwd = REPO_DIR, env = {}, calls = [] }) {
   const child = spawn(process.execPath, [entryPath], {
     cwd,
-    env: { ...process.env, PRIVATE_MCP_DATA_DIR: dataDir },
+    env: { ...process.env, PRIVATE_MCP_DATA_DIR: dataDir, ...env },
     stdio: ['pipe', 'pipe', 'pipe']
   });
   const pending = new Map();
@@ -108,6 +108,10 @@ test('E2E symlink invocation works for initialize, tools/list, core tools, files
     const res = await runMcpSession({
       entryPath: symlinkEntry,
       dataDir,
+      env: {
+        PRIVATE_MCP_DESKTOP_HELPER: '/custom/nonexistent/maccommander-helper',
+        PRIVATE_MCP_AX_ACTION_BIN: '/custom/nonexistent/ax-action'
+      },
       calls: [
         { name: 'mac_status', args: {} },
         { name: 'mac_write_file', args: { path: testFile, text: 'line1\nline2\n' } },
@@ -126,6 +130,10 @@ test('E2E symlink invocation works for initialize, tools/list, core tools, files
     for (const [idx, callRes] of res.callResults.entries()) {
       assert.equal(callRes.result?.isError, undefined, `Call ${idx} failed: ${callRes.result?.content?.[0]?.text}`);
     }
+    const statusObj = JSON.parse(res.callResults[0].result.content[0].text);
+    assert.equal(statusObj.desktopHelperPath, '/custom/nonexistent/maccommander-helper');
+    assert.equal(statusObj.desktopHelperAvailable, false);
+    assert.equal(statusObj.axActionAvailable, false);
     const readText = JSON.parse(res.callResults[2].result.content[0].text).text;
     assert.equal(readText, 'line1\nline2\n');
     const shellOut = JSON.parse(res.callResults[5].result.content[0].text).stdout;

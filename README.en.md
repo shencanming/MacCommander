@@ -36,6 +36,18 @@ Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet rema
 
 ## One-Click Install
 
+### Option 1: Native Mac App (Recommended, Double-Click `.dmg`)
+
+Download **[`MacCommander-1.0.0-arm64.dmg` from GitHub Releases](https://github.com/shencanming/MacCommander/releases/latest)** (Apple Silicon, macOS 13+), open it, and drag **MacCommander** into **Applications**:
+
+- **Bundled Node 22** — zero prerequisites, no Homebrew or Node install required.
+- **All 18 tools ready out of the box** (including native screenshot, mouse/keyboard, AX desktop automation, and Menu Bar Logo).
+- **Visual permissions guide, folder policy editor, one-click command copy, and one-click Claude Desktop setup.**
+- Because this initial release uses free ad-hoc signing, if macOS Gatekeeper warns on first launch, click **Open Anyway** in **System Settings → Privacy & Security**, or run `xattr -cr /Applications/MacCommander.app` once.
+- Developers can also build locally from source via `bash scripts/build-dmg.sh`.
+
+### Option 2: CLI / Hand to Your AI
+
 Just send this repo link to your AI assistant with one sentence:
 
 > Install `https://github.com/shencanming/MacCommander` on my Mac and give me the exact Local MCP command to paste into Gemini / ChatGPT / Claude.
@@ -46,7 +58,7 @@ Or run this single line yourself:
 git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
 ```
 
-### For AI Assistants
+#### For AI Assistants
 
 1. Do **NOT** run `npm install` — MacCommander has zero external npm dependencies.
 2. Run the single command above (`npm run setup`). It checks macOS + Node `>= 22`, safely creates `agent.json` (`localOnly: true`) with the user's real home directory (never overwrites an existing config), runs all tests, and prints the exact ready-to-paste **Command** using the user's full `node` path.

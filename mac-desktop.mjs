@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const AX_ACTION_BIN = path.join(__dirname, 'vendor', 'ax-action');
+const AX_ACTION_BIN = process.env.PRIVATE_MCP_AX_ACTION_BIN || path.join(__dirname, 'vendor', 'ax-action');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const clamp = (v, lo, hi, fb) => Math.max(lo, Math.min(Number.isFinite(Number(v)) ? Number(v) : fb, hi));

@@ -36,6 +36,18 @@
 
 ## 一键部署
 
+### 方式一：双击安装原生 Mac App（推荐）
+
+直接前往 **[GitHub Releases 下载 `MacCommander-1.0.0-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
+
+- **内置 Node 22**，零环境依赖，无需自己装 Node / Homebrew。
+- **开箱自带全部 18 个工具**（含原生截图、键鼠、AX 桌面自动化与菜单栏 Logo），不再缺少桌面辅助程序。
+- **可视化权限引导 + 目录白名单 + 一键复制启动命令 / 一键写入 Claude Desktop**。
+- 首次打开若 macOS 提示「无法验证开发者」（当前为免费 ad-hoc 签名版），可在 **系统设置 → 隐私与安全性** 点击 **仍要打开**，或在终端执行一次 `xattr -cr /Applications/MacCommander.app`。
+- 开发者也可随时从源码本地构建：`bash scripts/build-dmg.sh`。
+
+### 方式二：命令行 / 交给 AI 助手
+
 把仓库地址发给你的 AI 助手，附上这一句话就行：
 
 > 帮我在 Mac 上一键安装 `https://github.com/shencanming/MacCommander`，并把可以直接粘贴到 Gemini / ChatGPT / Claude「本地 MCP」里的启动命令给我。
@@ -46,7 +58,7 @@
 git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
 ```
 
-### 给 AI 助手的执行规范
+#### 给 AI 助手的执行规范
 
 1. **不要**运行 `npm install`——本项目零外部 npm 依赖，克隆即可用。
 2. 直接执行上面的 `git clone ... && npm run setup`——它会自动校验 macOS 与 Node `>= 22`、生成带真实用户目录的 `agent.json`（默认 `localOnly: true`，绝不覆盖已有配置）、跑完自检测试，并输出带完整 `node` 路径的启动命令。

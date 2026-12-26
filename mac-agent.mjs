@@ -18,7 +18,7 @@ import {createMacSandbox} from './mac-sandbox.mjs';
 import {startLocalIpcServer} from './mac-local-ipc.mjs';
 
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
-const AX_ACTION_BIN=path.join(__dirname,'vendor','ax-action');
+const AX_ACTION_BIN=process.env.PRIVATE_MCP_AX_ACTION_BIN||path.join(__dirname,'vendor','ax-action');
 const resolveBundledScript=name=>{const inData=path.join(dataDir,name);return fsSync.existsSync(inData)?inData:path.join(__dirname,name);};
 export const dataDir=process.env.PRIVATE_MCP_DATA_DIR||path.join(os.homedir(),'Library/Application Support/Private MCP');
 const abs=p=>p==='~'?os.homedir():p.startsWith('~/')?path.join(os.homedir(),p.slice(2)):path.isAbsolute(p)?p:(()=>{throw Error('Use an absolute path or ~/ path.');})();
@@ -536,7 +536,7 @@ async function main(){
    if(pruned||orphanBridges)console.log(`Private MCP maintenance: pruned ${pruned} old backups, ${orphanBridges} orphan blender dirs.`);
   }catch(e){console.error('Startup maintenance failed:',e.message);}
  },2000).unref?.();
- const helper=path.join(dataDir,'Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop');
+ const helper=process.env.PRIVATE_MCP_DESKTOP_HELPER||path.join(dataDir,'Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop');
  const headers=cfg.macAgentKey?{Authorization:'Bearer '+cfg.macAgentKey,'Content-Type':'application/json'}:{};
  let localIpc=null;
  try{
