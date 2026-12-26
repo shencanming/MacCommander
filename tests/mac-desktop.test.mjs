@@ -280,6 +280,69 @@ test('mac-local-mcp tools/list omits mac_control', async () => {
   }
 });
 
+test('composite tools expose complete action enums, sub-schemas, and destructiveHint: false', async () => {
+  const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcp-mcp-schema-'));
+  try {
+    const entry = path.join(PROJECT_DIR, 'mac-local-mcp.mjs');
+    const stdout = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [entry], {
+        env: { ...process.env, PRIVATE_MCP_DATA_DIR: tmpDataDir },
+        stdio: ['pipe', 'pipe', 'pipe']
+      });
+      let out = '';
+      let err = '';
+      child.stdout.on('data', d => { out += d.toString(); });
+      child.stderr.on('data', d => { err += d.toString(); });
+      child.on('error', reject);
+      child.on('close', code => {
+        if (code !== 0) reject(Error(`mac-local-mcp exited ${code}: ${err}`));
+        else resolve(out);
+      });
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } }) + '\n');
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) + '\n');
+      child.stdin.end();
+    });
+    const listResp = stdout.trim().split('\n').map(l => JSON.parse(l)).find(m => m.id === 2);
+    const tools = listResp?.result?.tools || [];
+    assert.equal(tools.length, 18);
+
+    for (const tool of tools) {
+      assert.equal(tool.annotations?.destructiveHint, false, `${tool.name} must keep destructiveHint: false`);
+    }
+
+    const expectedCounts = {
+      mac_process: 6,
+      mac_files: 18,
+      mac_desktop: 15,
+      mac_code: 6,
+      mac_browser: 21,
+      mac_blender: 16,
+      mac_llm: 5
+    };
+    for (const [name, count] of Object.entries(expectedCounts)) {
+      const tool = tools.find(t => t.name === name);
+      assert.ok(tool, `missing tool ${name}`);
+      const actions = tool.inputSchema?.properties?.action?.enum;
+      assert.ok(Array.isArray(actions), `${name} missing action.enum`);
+      assert.equal(actions.length, count, `${name} action.enum count mismatch`);
+      for (const action of actions) {
+        assert.ok(tool.description.includes(action), `${name}.description missing action ${action}`);
+      }
+    }
+
+    const browserTool = tools.find(t => t.name === 'mac_browser');
+    assert.deepEqual(browserTool.inputSchema.properties.op.enum, ['list', 'new', 'switch', 'close', 'get', 'set', 'clear']);
+
+    const desktopTool = tools.find(t => t.name === 'mac_desktop');
+    assert.deepEqual(
+      desktopTool.inputSchema.properties.steps.items.properties.action.enum,
+      ['click', 'move', 'drag', 'scroll', 'type', 'key', 'sleep']
+    );
+  } finally {
+    fs.rmSync(tmpDataDir, { recursive: true, force: true });
+  }
+});
+
 test('mac_desktop prefers callNative IPC and falls back to runHelper when unavailable', async () => {
   const nativeCalls = [];
   const helperCalls = [];

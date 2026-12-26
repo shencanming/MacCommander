@@ -178,12 +178,12 @@ const TOOLS = [
   },
   {
     name: 'mac_process',
-    description: 'Manage persistent Mac terminal sessions. Actions: start, output, wait, input, terminate, list.',
+    description: 'Manage persistent Mac terminal sessions. Actions & params: start(command, cwd?, env?, waitMs?<=15000); output(sessionId, stream?, cursor?, maxBytes?, tailBytes?, tailLines?, waitMs?<=10000); wait(sessionId, stream?, cursor?, maxBytes?, tailLines?, timeoutMs?<=15000); input(sessionId, input, newline?); terminate(sessionId, signal?, forceAfterMs?, forceOwner?); list(all?).',
     inputSchema: {
       type: 'object',
       required: ['action'],
       properties: {
-        action: { type: 'string', minLength: 1, maxLength: 32 },
+        action: { type: 'string', enum: ['start', 'output', 'wait', 'input', 'terminate', 'list'] },
         command: { type: 'string', minLength: 1, maxLength: 16000 },
         cwd: { type: 'string' },
         env: { type: 'object', additionalProperties: { type: 'string' } },
@@ -254,12 +254,12 @@ const TOOLS = [
   },
   {
     name: 'mac_files',
-    description: 'Search/inspect/edit/patch/copy/move/binary/document file ops (TXT/MD/PDF/DOCX/RTF/ODT/XLSX).',
+    description: 'Search, inspect, edit, copy/move, binary, and document ops (TXT/MD/PDF/DOCX/RTF/ODT/XLSX). Actions & params: search(path, query, searchMode?, glob?, caseSensitive?, includeHidden?, maxDepth?, maxFiles?, maxResults?, contextLines?); start_search(path, query, searchMode?, glob?, caseSensitive?, includeHidden?, maxDepth?, maxFiles?, maxResults?, contextLines?, limit?, waitMs?); get_more_search_results(sessionId, cursor?, maxResults?, waitMs?); stop_search(sessionId); list_searches(); stat(path); read_binary(path, offset?, length?); write_binary(path, dataBase64, fileMode?, expectedSha256?, dryRun?); edit(path, edits:[{find,replace,all?}], expectedSha256?, dryRun?); edit_block(path, old_string|find, new_string|replace, expectedReplacements?|expected_replacements?, fuzzy?, expectedSha256?, dryRun?); apply_patch(path, patch, expectedSha256?, dryRun?); copy/move(path, destination, overwrite?, expectedSha256?, dryRun?); extract(path, format?); preview(path, format?, title?); create(path, format?, text?, rows?, sheetName?); convert(path, outputPath?, format?); markdown_edit(path, edits:[{find,replace,all?}], expectedSha256?, dryRun?).',
     inputSchema: {
       type: 'object',
       required: ['action'],
       properties: {
-        action: { type: 'string', minLength: 1, maxLength: 32 },
+        action: { type: 'string', enum: ['search', 'start_search', 'get_more_search_results', 'stop_search', 'list_searches', 'stat', 'read_binary', 'edit', 'edit_block', 'apply_patch', 'copy', 'move', 'write_binary', 'extract', 'preview', 'create', 'convert', 'markdown_edit'] },
         path: { type: 'string' },
         destination: { type: 'string' },
         outputPath: { type: 'string' },
@@ -401,7 +401,7 @@ const TOOLS = [
   },
   {
     name: 'mac_desktop',
-    description: 'macOS desktop automation: snapshot (@s...:eN refs), click_ref, type_ref, drag, batch, apps, launch_app, focus_app, close_app, menu_click, window_manage, clipboard_*, wait_for.',
+    description: 'macOS native desktop automation (built-in persistent daemon with CLI fallback; double-Esc halts). Actions & params: snapshot(app?|windowId?|windowTitle?|pid?, maxDepth?, maxNodes?, includeValues?, interactiveOnly? -> @s...:eN refs); click_ref(ref, button?, count?, mode?); type_ref(ref, text, replace?, mode?); drag(fromX, fromY, toX, toY, button?, dragSteps?, durationMs?, restoreCursor?, yieldToUser?); batch(steps:[{action:click|move|drag|scroll|type|key|sleep,...}], stopOnError?); apps(); launch_app/focus_app/close_app(app); menu_click(app, menuPath); window_manage(app, op:move|resize|bounds|minimize|restore|raise, windowIndex?, x?, y?, width?, height?); clipboard_get(); clipboard_set(text); clipboard_clear(); wait_for(labelContains, app?, role?, timeoutMs?).',
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -424,7 +424,34 @@ const TOOLS = [
         toY: { type: 'number' },
         dragSteps: { type: 'integer', minimum: 4, maximum: 40 },
         durationMs: { type: 'integer', minimum: 40, maximum: 2000 },
-        steps: { type: 'array', items: { type: 'object' }, maxItems: 24 },
+        steps: {
+          type: 'array',
+          maxItems: 24,
+          items: {
+            type: 'object',
+            required: ['action'],
+            properties: {
+              action: { type: 'string', enum: ['click', 'move', 'drag', 'scroll', 'type', 'key', 'sleep'] },
+              x: { type: 'number' },
+              y: { type: 'number' },
+              fromX: { type: 'number' },
+              fromY: { type: 'number' },
+              toX: { type: 'number' },
+              toY: { type: 'number' },
+              button: { type: 'string', enum: ['left', 'right'] },
+              count: { type: 'integer', minimum: 1, maximum: 2 },
+              dragSteps: { type: 'integer', minimum: 4, maximum: 40 },
+              durationMs: { type: 'integer', minimum: 40, maximum: 2000 },
+              dx: { type: 'integer', minimum: -4000, maximum: 4000 },
+              dy: { type: 'integer', minimum: -4000, maximum: 4000 },
+              text: { type: 'string', maxLength: 4096 },
+              keys: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 5 },
+              ms: { type: 'integer', minimum: 10, maximum: 5000 },
+              restoreCursor: { type: 'boolean' },
+              yieldToUser: { type: 'boolean' }
+            }
+          }
+        },
         stopOnError: { type: 'boolean' },
         restoreCursor: { type: 'boolean' },
         yieldToUser: { type: 'boolean' },
@@ -447,7 +474,7 @@ const TOOLS = [
   },
   {
     name: 'mac_code',
-    description: 'Symbol-level code navigation & editing: symbols_overview, find_symbol, find_references, replace_symbol, insert_before_symbol, insert_after_symbol.',
+    description: 'Symbol-level code navigation & editing. Actions & params: symbols_overview(path|paths); find_symbol(path, name, kind?, exact?, maxResults?); find_references(path, name, maxResults?); replace_symbol/insert_before_symbol/insert_after_symbol(path, name, code, expectedSha256?, dryRun?).',
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -468,7 +495,7 @@ const TOOLS = [
   },
   {
     name: 'mac_browser',
-    description: 'Control Chrome via CDP: launch, status, navigate, snapshot, inspect, screenshot, click, hover, select, type, scroll, press, wait, network, network_body, tabs, cookies, resize, eval, console, close.',
+    description: 'Control Chrome via CDP with V2.1 guards (monotonic ver lock, expectedLabel, loop_breaker, hover visibleDelta). Actions & params: launch(url?, cdpUrl?, headless?, width?, height?, dialogPolicy?, dialogPromptText?, timeoutMs?); status(); navigate(url, timeoutMs?); snapshot(maxNodes?, includeAll? -> @eN refs + ver); inspect(maxResults?); screenshot(ref?, selector?, fullPage?); click(ref|selector, button?, count?, expectedVer?, expectedLabel?, resetLoopBreaker?); hover(ref|selector, expectedVer?, expectedLabel?, resetLoopBreaker? -> visibleDelta); select(ref|selector, value|label, expectedVer?, expectedLabel?, resetLoopBreaker?); type(ref|selector, text, replace?, expectedVer?, expectedLabel?, resetLoopBreaker?); scroll(dx?, dy?, ref|selector?, expectedVer?); press(key, modifiers?, expectedVer?, resetLoopBreaker?); wait(selector?|text?|ms?|networkIdleMs?, timeoutMs?); network(urlContains?, resourceType?, statusMin?, statusMax?, failedOnly?, limit?, clear?); network_body(requestId); tabs(op:list|new|switch|close, url?, targetId?); cookies(op:get|set|clear, urls?, cookie?); resize(width?, height?, mobile?, deviceScaleFactor?); eval(expression, timeoutMs?); console(clear?, limit?); close().',
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -481,9 +508,9 @@ const TOOLS = [
         dialogPromptText: { type: 'string' },
         ref: { type: 'string' },
         selector: { type: 'string' },
-        expectedLabel: { type: 'string' },
-        expectedVer: { type: 'integer', minimum: 0 },
-        resetLoopBreaker: { type: 'boolean' },
+        expectedLabel: { type: 'string', description: 'Expected accessible label of ref/selector target before click/hover/select/type.' },
+        expectedVer: { type: 'integer', minimum: 0, description: 'Expected page version from latest snapshot; rejects stale page state.' },
+        resetLoopBreaker: { type: 'boolean', description: 'Clear no-progress loop breaker for the target before retrying.' },
         text: { type: 'string' },
         value: { type: 'string' },
         label: { type: 'string' },
@@ -513,7 +540,7 @@ const TOOLS = [
         statusMax: { type: 'integer' },
         failedOnly: { type: 'boolean' },
         requestId: { type: 'string' },
-        op: { type: 'string' },
+        op: { type: 'string', enum: ['list', 'new', 'switch', 'close', 'get', 'set', 'clear'], description: 'For tabs: list|new|switch|close. For cookies: get|set|clear.' },
         targetId: { type: 'string' },
         urls: { type: 'array', items: { type: 'string' } },
         cookie: { type: 'object' },
@@ -524,7 +551,7 @@ const TOOLS = [
   },
   {
     name: 'mac_blender',
-    description: 'Control a running Blender session through a protected file-queue bridge. Actions: status, query, exec, transform, set_material, camera_look_at, render, save, export, screenshot, open, launch, install.',
+    description: 'Control a running Blender session through a protected file-queue bridge. Actions & params: status(); query(kind:scene|objects|object|selected|collections|materials, name? [required for object], limit?); exec(code, async?, timeoutMs?, undo?); transform(name, location?, rotationDegrees?, scale?, visible?); set_material(name, materialName?, baseColor?, metallic?, roughness?); camera_look_at(targetObject?|target, location?); render(outputPath?, engine?, frame?, resolutionX?, resolutionY?, resolutionPercentage?, samples?, async?, timeoutMs?); save(path?, saveAs?, backup?); export(outputPath, format?, selected?); screenshot(path?); open(path); launch(path?, background?, timeoutMs?); install(); job_status(jobId); cancel(jobId); shutdown().',
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -567,7 +594,7 @@ const TOOLS = [
   },
   {
     name: 'mac_llm',
-    description: 'Offload file/log summarization, review, or batch prompts to local/free OpenAI-compatible LLMs. Actions: models, ask, summarize_files, review, batch.',
+    description: 'Offload file/log summarization, code review, or batch prompts to OpenAI-compatible LLMs. Actions & params: models(provider?, timeoutMs?); ask(prompt, system?, tier?, provider?, model?, maxTokens?, temperature?, jsonMode?, timeoutMs?); summarize_files(paths, instruction?|focus?, tier?, provider?, model?, maxBytes?, maxTokens?, temperature?, timeoutMs?); review(diff|paths, instruction?|focus?, tier?, provider?, model?, maxBytes?, maxTokens?, temperature?, timeoutMs?); batch(items, system?, tier?, provider?, model?, maxTokens?, temperature?, timeoutMs?).',
     inputSchema: {
       type: 'object',
       required: ['action'],
