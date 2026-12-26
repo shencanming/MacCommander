@@ -56,7 +56,7 @@ function extractFrame(node) {
   return {x, y, width, height};
 }
 
-export function createMacDesktopService({helperPath, runHelper, axActionBin = AX_ACTION_BIN, callNative = null}) {
+export function createMacDesktopService({helperPath, runHelper, axActionBin = AX_ACTION_BIN, callNative = null, runJxa: jxaRunner = runJxa}) {
   const snapshots = new Map();
   let lastSnapshotId = null;
 
@@ -436,25 +436,107 @@ export function createMacDesktopService({helperPath, runHelper, axActionBin = AX
     if (!['move', 'resize', 'bounds', 'minimize', 'restore', 'raise'].includes(op)) {
       throw Error('windowManage op must be move, resize, bounds, minimize, restore, or raise.');
     }
-    return runJxa(`
+    const parseOptionalNumber = (value, label) => {
+      if (value === undefined || value === null) return null;
+      if (typeof value === 'boolean' || (typeof value === 'string' && !value.trim())) {
+        throw Error(`window_manage ${label} must be a finite number.`);
+      }
+      const n = Number(value);
+      if (!Number.isFinite(n)) throw Error(`window_manage ${label} must be a finite number.`);
+      return n;
+    };
+    const parsePositiveNumber = (value, label) => {
+      const n = parseOptionalNumber(value, label);
+      if (n !== null && n <= 0) throw Error(`window_manage ${label} must be > 0.`);
+      return n;
+    };
+    const nx = parseOptionalNumber(x, 'x');
+    const ny = parseOptionalNumber(y, 'y');
+    const nw = parsePositiveNumber(width, 'width');
+    const nh = parsePositiveNumber(height, 'height');
+
+    if (op === 'move' && (nx === null || ny === null)) {
+      throw Error('window_manage op="move" requires finite numeric x and y.');
+    }
+    if (op === 'resize' && (nw === null || nh === null)) {
+      throw Error('window_manage op="resize" requires positive numeric width and height.');
+    }
+
+    const wantMove = op === 'move' || (op === 'bounds' && (nx !== null || ny !== null));
+    const wantResize = op === 'resize' || (op === 'bounds' && (nw !== null || nh !== null));
+    const readOnlyBounds = op === 'bounds' && !wantMove && !wantResize;
+    const safeIdx = Number.isInteger(windowIndex) && windowIndex >= 0 ? windowIndex : 0;
+
+    return jxaRunner(`
       const se = Application('System Events');
       const proc = se.processes.byName(${JSON.stringify(app.trim())});
       if (!proc.exists()) throw new Error('Process not running: ' + ${JSON.stringify(app.trim())});
-      const win = proc.windows[${Number.isInteger(windowIndex) && windowIndex >= 0 ? windowIndex : 0}];
+      const win = proc.windows[${safeIdx}];
       if (!win.exists()) throw new Error('Target window does not exist.');
       const op = ${JSON.stringify(op)};
-      if (op === 'move' || op === 'bounds') win.position = [${Number(x) || 0}, ${Number(y) || 0}];
-      if (op === 'resize' || op === 'bounds') win.size = [${Number(width) || 800}, ${Number(height) || 600}];
+      const nx = ${JSON.stringify(nx)};
+      const ny = ${JSON.stringify(ny)};
+      const nw = ${JSON.stringify(nw)};
+      const nh = ${JSON.stringify(nh)};
+      const wantMove = ${JSON.stringify(wantMove)};
+      const wantResize = ${JSON.stringify(wantResize)};
+      const readOnlyBounds = ${JSON.stringify(readOnlyBounds)};
+      if (wantMove || wantResize) {
+        let euiAttr = null;
+        let restoredEui = false;
+        try {
+          const candidate = proc.attributes.byName('AXEnhancedUserInterface');
+          if (candidate.exists() && candidate.settable() && candidate.value() === true) {
+            euiAttr = candidate;
+            euiAttr.value = false;
+            restoredEui = true;
+          }
+        } catch (e) {
+          euiAttr = null;
+        }
+        try {
+          const curPos = win.position();
+          const curSize = win.size();
+          const targetX = nx !== null ? nx : curPos[0];
+          const targetY = ny !== null ? ny : curPos[1];
+          const targetW = nw !== null ? nw : curSize[0];
+          const targetH = nh !== null ? nh : curSize[1];
+          if (wantMove && wantResize) {
+            win.size = [targetW, targetH];
+            win.position = [targetX, targetY];
+            const p1 = win.position();
+            const s1 = win.size();
+            if (Math.abs(s1[0] - targetW) > 1 || Math.abs(s1[1] - targetH) > 1) {
+              win.size = [targetW, targetH];
+              win.position = [targetX, targetY];
+            } else if (Math.abs(p1[0] - targetX) > 1 || Math.abs(p1[1] - targetY) > 1) {
+              win.position = [targetX, targetY];
+            }
+          } else if (wantMove) {
+            win.position = [targetX, targetY];
+          } else if (wantResize) {
+            win.size = [targetW, targetH];
+          }
+        } finally {
+          if (euiAttr && restoredEui) {
+            try { euiAttr.value = true; } catch (e) {}
+          }
+        }
+      }
       if (op === 'minimize') win.attributes.byName('AXMinimized').value = true;
       if (op === 'restore') win.attributes.byName('AXMinimized').value = false;
       if (op === 'raise') { proc.frontmost = true; win.actions.byName('AXRaise').perform(); }
+      const finalPos = win.position();
+      const finalSize = win.size();
       JSON.stringify({
         ok: true,
         app: ${JSON.stringify(app.trim())},
         op,
+        ...(op === 'bounds' ? { readOnly: readOnlyBounds } : {}),
         title: win.name(),
-        position: win.position(),
-        size: win.size()
+        position: finalPos,
+        size: finalSize,
+        bounds: { x: finalPos[0], y: finalPos[1], width: finalSize[0], height: finalSize[1] }
       });
     `);
   };

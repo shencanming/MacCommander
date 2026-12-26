@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="0 npm install" src="https://img.shields.io/badge/deps-0%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 41/41" src="https://img.shields.io/badge/tests-41%2F41-10b981?style=flat" />
+  <img alt="Tests 42/42" src="https://img.shields.io/badge/tests-42%2F42-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -138,7 +138,7 @@ safety_guarantees:
   - Built-in native desktop daemon (ScreenCaptureKit, UTF-16 chunked typing, drag/batch, double-Esc killswitch, mouse yield & cursor restore)
   - Chrome V2.1 guards ((tabId, ver) lock, expectedLabel, loop_breaker, hover visibleDelta)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
-tests: "npm test (41/41 passing)"
+tests: "npm test (42/42 passing)"
 ```
 
 ---
@@ -171,7 +171,7 @@ tests: "npm test (41/41 passing)"
 
 ## 手动部署与客户端配置
 
-如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**41/41** 测试约 1–2 秒跑完）。
+如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**42/42** 测试约 1–2 秒跑完）。
 
 ### 添加到 Gemini / ChatGPT / Claude 本地 MCP
 

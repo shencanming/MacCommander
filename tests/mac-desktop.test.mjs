@@ -413,3 +413,101 @@ test('mac_desktop propagates HALTED_BY_USER / USER_ACTIVE from callNative withou
   );
   assert.equal(helperCalls.length, 0);
 });
+
+test('window_manage bounds is read-only when omitted, validates args, and preserves omitted axes without AX animation drift', async () => {
+  const scripts = [];
+  let jxaResult = { ok: true, position: [1084, 515], size: [840, 662] };
+  const service = createMacDesktopService({
+    helperPath: '/mock/helper',
+    runHelper: async () => ({ exitCode: 0, stdout: '{}', stderr: '' }),
+    runJxa: async script => {
+      scripts.push(script);
+      return jxaResult;
+    }
+  });
+
+  // 1. Read-only bounds query when x/y/width/height are omitted
+  await service.execute({ action: 'window_manage', app: 'MacCommander', op: 'bounds' });
+  assert.equal(scripts.length, 1);
+  assert.match(scripts[0], /const wantMove = false;/);
+  assert.match(scripts[0], /const wantResize = false;/);
+  assert.match(scripts[0], /const readOnlyBounds = true;/);
+  // Ensure JXA actually evaluates cleanly against a mocked System Events window with AXEnhancedUserInterface
+  const runMockedJxa = (script, state) => {
+    const eui = {
+      _val: state.eui,
+      exists: () => true,
+      settable: () => true,
+      value: () => eui._val
+    };
+    Object.defineProperty(eui, 'value', {
+      get: () => () => eui._val,
+      set: v => { state.euiEvents.push(v); eui._val = v; }
+    });
+    const win = {
+      exists: () => true,
+      name: () => 'MockWin',
+      position: () => state.pos.slice(),
+      size: () => state.size.slice(),
+      attributes: { byName: () => ({ value: false }) },
+      actions: { byName: () => ({ perform: () => {} }) }
+    };
+    Object.defineProperty(win, 'position', {
+      get: () => () => state.pos.slice(),
+      set: v => { state.ops.push(['pos', v, eui._val]); state.pos = v.slice(); }
+    });
+    Object.defineProperty(win, 'size', {
+      get: () => () => state.size.slice(),
+      set: v => { state.ops.push(['size', v, eui._val]); state.size = v.slice(); }
+    });
+    const proc = {
+      exists: () => true,
+      windows: [win],
+      attributes: { byName: name => (name === 'AXEnhancedUserInterface' ? eui : { exists: () => false }) },
+      frontmost: false
+    };
+    const Application = () => ({ processes: { byName: () => proc } });
+    const body = script.trim().replace(/(JSON\.stringify\([\s\S]*\);)\s*$/, 'return $1');
+    return JSON.parse(new Function('Application', body)(Application));
+  };
+
+  // Read-only mock execution does not mutate position, size, or EUI
+  const readState = { pos: [1084, 515], size: [840, 662], eui: true, euiEvents: [], ops: [] };
+  const readOut = runMockedJxa(scripts[0], readState);
+  assert.equal(readOut.readOnly, true);
+  assert.deepEqual(readOut.position, [1084, 515]);
+  assert.deepEqual(readOut.size, [840, 662]);
+  assert.deepEqual(readOut.bounds, { x: 1084, y: 515, width: 840, height: 662 });
+  assert.equal(readState.ops.length, 0);
+  assert.equal(readState.euiEvents.length, 0);
+
+  // 2. Full bounds disables EUI during mutation, sets size then position, and restores EUI
+  await service.execute({ action: 'window_manage', app: 'MacCommander', op: 'bounds', x: 1084, y: 515, width: 840, height: 662 });
+  const fullState = { pos: [100, 100], size: [800, 600], eui: true, euiEvents: [], ops: [] };
+  const fullOut = runMockedJxa(scripts[1], fullState);
+  assert.equal(fullOut.readOnly, false);
+  assert.deepEqual(fullOut.position, [1084, 515]);
+  assert.deepEqual(fullOut.size, [840, 662]);
+  assert.deepEqual(fullState.euiEvents, [false, true]);
+  assert.equal(fullState.eui, true);
+  assert.deepEqual(fullState.ops.map(o => [o[0], o[2]]), [['size', false], ['pos', false]]);
+
+  // 3. Partial bounds preserves omitted axes (no 0/800/600 fallback)
+  await service.execute({ action: 'window_manage', app: 'MacCommander', op: 'bounds', x: 300 });
+  const partialState = { pos: [1084, 515], size: [840, 662], eui: true, euiEvents: [], ops: [] };
+  const partialOut = runMockedJxa(scripts[2], partialState);
+  assert.deepEqual(partialOut.position, [300, 515]);
+  assert.deepEqual(partialOut.size, [840, 662]);
+  assert.deepEqual(partialState.euiEvents, [false, true]);
+  assert.deepEqual(partialState.ops.map(o => o[0]), ['pos']);
+
+  // 4. Invalid/missing args reject BEFORE calling JXA
+  const beforeCount = scripts.length;
+  await assert.rejects(() => service.execute({ action: 'window_manage', app: 'MacCommander', op: 'move' }), /requires finite numeric x and y/);
+  await assert.rejects(() => service.execute({ action: 'window_manage', app: 'MacCommander', op: 'move', x: 100 }), /requires finite numeric x and y/);
+  await assert.rejects(() => service.execute({ action: 'window_manage', app: 'MacCommander', op: 'resize' }), /requires positive numeric width and height/);
+  await assert.rejects(() => service.execute({ action: 'window_manage', app: 'MacCommander', op: 'resize', width: 0, height: 400 }), /must be > 0/);
+  await assert.rejects(() => service.execute({ action: 'window_manage', app: 'MacCommander', op: 'bounds', width: -10 }), /must be > 0/);
+  await assert.rejects(() => service.execute({ action: 'window_manage', app: 'MacCommander', op: 'bounds', x: 'abc' }), /must be a finite number/);
+  assert.equal(scripts.length, beforeCount);
+});
