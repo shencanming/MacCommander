@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/hero-flow-zh.svg" width="100%" alt="MacCommander — Gemini / ChatGPT / Claude → MacCommander → 四大护栏与原生引擎 → Your Mac" />
+  <img src="assets/hero-flow-v2-zh.svg" width="100%" alt="MacCommander — Gemini / ChatGPT / Claude → MacCommander → 四大护栏与原生引擎 → Your Mac" />
 </p>
 
 市面上的网页端与对话端 AI（Gemini、ChatGPT、Claude）越来越强，却始终被关在对话框里——要么完全碰不到本机，要么最多只允许挂载单个文件夹；而 GitHub 上大多数 MCP 要么功能残缺、要么依赖繁重、要么每一步都弹确认窗打断你。
@@ -40,15 +40,10 @@
 
 直接前往 **[GitHub Releases 下载 `MacCommander-1.2.1-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
 
-- **内置 Node 22**，零环境依赖，无需自己装 Node / Homebrew。
-- **开箱自带全部 18 个工具**（含原生截图、键鼠、AX 桌面自动化与菜单栏 Logo），不再缺少桌面辅助程序。
-- **v1.1.0 内置常驻桌面引擎**：`ScreenCaptureKit` 高速截屏（macOS 14+，低版本自动回退）、UTF-16 安全分块输入（根治 `mac_type` 20 字符截断）、`drag` / `batch` 多步连发、全局双击 `Esc` 急停、用户鼠标礼让与光标自动归位。
-- **v1.1.1 安全纵深加固 + 原生扩展模型设置**：新增「扩展模型（LLM）」原生设置页（Ollama / LM Studio / OpenAI 兼容预设与在线测连拉模）、统一共享 `denyRead` 敏感目录保护（含 APFS 大小写与符号链接防御）、`dataDir` 整目录读写封锁、`mac_code` 非 Python `Parent.method` 作用域消歧、UID 隔离专属 `tempDir` 与 `mac_shell` 后台首包 `stdout`/`stderr` 分离。
-- **v1.2.0 冲星分发 + 可插拔模块与精确标注**：补全 18 工具的 `readOnlyHint`/`openWorldHint`（默认保持零确认窗，支持 `--strict-hints` 或 App 安全页一键开启高危确认）；`mac_read_file` 支持 `paths` 批量读与负 `offset` 倒序尾读；新增 `--profile core` 与 App 内 `mac_blender`/`mac_llm` 开关；提供 `server.json`、Homebrew Tap 与 `npx` 一键接入。
-- **v1.2.1 系统语言自动中英适配 + 四大护城河动图**：MacCommander.app 与菜单栏弹窗零冗余开关自动跟随 macOS 系统语言（英文系统默认纯英文界面，中文系统默认中文），DMG 安装背景图升级中英双语，首页第二排新增四大核心护城河动态图解。
-- **可视化权限引导 + 目录白名单 + 一键复制启动命令 / 一键写入 Claude Desktop**。
-- 首次打开若 macOS 提示「无法验证开发者」（当前为免费 ad-hoc 签名版），可在 **系统设置 → 隐私与安全性** 点击 **仍要打开**，或在终端执行一次 `xattr -cr /Applications/MacCommander.app`。
-- 开发者也可随时从源码本地构建：`bash scripts/build-dmg.sh`。
+- **内置 Node 22 与全部 18 工具**：零环境依赖，开箱自带原生常驻桌面引擎（`ScreenCaptureKit` 截屏、UTF-16 分块输入、全局双击 `Esc` 急停、鼠标礼让归位）与 Chrome V2.1 防误点护栏。
+- **跟随系统语言 + 可视化控制中心**：自动匹配 macOS 系统语言（英文/中文，零冗余切换按钮），内置菜单栏伴侣、权限引导、目录白名单、原生扩展模型设置（Ollama / LM Studio / OpenAI 兼容）与一键写入 Claude Desktop。
+- **首次打开放行提示**：当前为免费 ad-hoc 签名版，若 macOS 提示「无法验证开发者」，在 **系统设置 → 隐私与安全性** 点击 **仍要打开**，或在终端执行一次 `xattr -cr /Applications/MacCommander.app`。
+- **开发者本地构建**：随时可通过 `bash scripts/build-dmg.sh` 从源码本地打包 `.dmg`。
 
 ### 方式二：Homebrew Cask / `npx` / 命令行
 
@@ -68,7 +63,8 @@ npx -y maccommander --profile core
 或者自己直接复制执行这一行：
 
 ```bash
-git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
+git clone https://github.com/shencanming/MacCommander.git ~/MacCommander \
+  && cd ~/MacCommander && npm run setup
 ```
 
 #### 给 AI 助手的执行规范
@@ -84,7 +80,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 横向对比市面通用 MCP 与 [Desktop Commander](https://desktopcommander.app/) —— 一图看清 MacCommander 在零确认窗直连、本地 + 自建远程双模与原生 macOS 全栈能力上的差距：
 
 <p align="center">
-  <img src="assets/comparison-zh.svg" width="100%" alt="MacCommander 对比市面通用 MCP 与 Desktop Commander" />
+  <img src="assets/comparison-v2-zh.svg" width="100%" alt="MacCommander 对比市面通用 MCP 与 Desktop Commander" />
 </p>
 
 ---
@@ -92,7 +88,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 ## 架构总览
 
 <p align="center">
-  <img src="assets/architecture-zh.svg" width="100%" alt="MacCommander 双模架构总览" />
+  <img src="assets/architecture-v2-zh.svg" width="100%" alt="MacCommander 双模架构总览" />
 </p>
 
 - **通道 A — 本地 MCP（默认，无需服务器）**：Gemini、ChatGPT、Claude Desktop（stdio）→ `mac-local-mcp.mjs`（预设过滤、脱敏日志、阻塞超时封顶 `<= 15s`）→ 优先走 `local-ipc.sock` 守护进程，缺失时自动回退进程内执行。
@@ -125,6 +121,9 @@ best_for:
     macOS Local Agent (Codex / Claude Code-like control beyond one folder)
   - Zero-popup direct execution under user-configured agent.json policies
   - Local-only default OR private AI-deployed remote VPS gateway
+install_brew: "brew install --cask shencanming/tap/maccommander"
+install_npx: "npx -y maccommander --profile core"
+mcp_registry: "io.github.shencanming/maccommander"
 install_local: >-
   git clone https://github.com/shencanming/MacCommander.git ~/MacCommander
   && cd ~/MacCommander && npm run setup -- --json
@@ -138,11 +137,10 @@ tools:
   ext_11:
     [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop,
      mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
-profiles: [full, web-code, web-desktop, antigravity, blender]
+profiles: [full, core, web-code, web-desktop, antigravity, blender]
 safety_guarantees:
-  - "destructiveHint: false (no per-step confirmation spam)"
-  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots,
-    macDenyWriteRoots) + optional sandbox-exec
+  - "destructiveHint: false by default (opt-in --strict-hints or App toggle)"
+  - Unified denyRead + dataDir sealing + Read/Write/Deny roots + sandbox-exec
   - Per-path write lock, expectedSha256 optimistic lock, atomic backup
   - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
   - At-most-once remote delivery & crash recovery (ws-client-state.json)
@@ -182,7 +180,7 @@ tests: "npm test (43/43 passing)"
 
 ## 手动部署与客户端配置
 
-如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**43/43** 测试约 1–2 秒跑完）。
+如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（注：原生 `MacCommander.app` 默认使用 `~/Library/Application Support/MacCommander`，纯命令行模式沿用历史目录名 `Private MCP`；把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**43/43** 测试约 1–2 秒跑完）。
 
 ### 添加到 Gemini / ChatGPT / Claude 本地 MCP
 
@@ -273,6 +271,18 @@ GUI 工具（`mac_screenshot`、`mac_desktop`、`mac_click`、`mac_move`、`mac_
 
 - **命令精简改写（`rtk`）**：默认关闭。设置环境变量 `PRIVATE_MCP_ENABLE_RTK=1` 后才会在 `mac_shell` 中启用 `rtk rewrite`（单次调用传 `raw: true` 可跳过）。
 - **远程传输（`mac-ws-client*.mjs` / HTTP 轮询）**：默认关闭（`agent.json` 中 `localOnly: true`）。**本开源项目不提供公共中转服务器**，默认 100% 纯本地运行；如需接入你自己的私人 HTTPS 网关，请直接参考 **[docs/REMOTE-GATEWAY.md](docs/REMOTE-GATEWAY.md)**。
+
+</details>
+
+<details>
+<summary><strong>版本更新亮点（v1.1.0 – v1.2.1）</strong></summary>
+
+- **v1.2.1**：MacCommander.app 与菜单栏伴侣自动跟随 macOS 系统语言（中/英，零冗余切换开关）；DMG 安装背景升级中英双语；首页重绘 4 层全向下动态主图。
+- **v1.2.0**：上线 npmjs（`maccommander`）、官方 MCP Registry（`io.github.shencanming/maccommander`）与 Homebrew Cask；补全 18 工具精确标注（默认零确认窗，支持 `--strict-hints`）；`mac_read_file` 支持 `paths` 批量读与负 `offset` 倒序尾读；新增 `--profile core` 与 App 内 `mac_blender`/`mac_llm` 开关。
+- **v1.1.1**：新增「扩展模型（LLM）」原生设置页（Ollama / LM Studio / OpenAI 兼容预设与测连拉模）；统一共享 `denyRead`（含 APFS 大小写与符号链接防御）、`dataDir` 整目录读写封锁、`mac_code` 非 Python `Parent.method` 消歧、UID 隔离 `tempDir` 与后台首包 `stdout`/`stderr` 分离。
+- **v1.1.0**：`MacCommander.app` 内置常驻桌面引擎（`ScreenCaptureKit` 截屏、UTF-16 分块输入、`drag`/`batch` 连发、全局双击 `Esc` 急停、鼠标礼让归位）与 Chrome V2.1 `(tabId, ver)` 锁、`expectedLabel`、`loop_breaker`、`hover visibleDelta`。
+
+完整记录见 [GitHub Releases](https://github.com/shencanming/MacCommander/releases)。
 
 </details>
 

@@ -148,7 +148,7 @@
   <rect x="434" y="68" width="146" height="62" rx="11" fill="url(#cardBg)" stroke="#34D399" stroke-opacity="0.58" stroke-width="1.25"/>
   <text x="507" y="88" text-anchor="middle" fill="#6EE7B7" font-size="8.8" font-weight="700" class="sans">优先通道</text>
   <text x="507" y="106" text-anchor="middle" fill="#F8FAFC" font-size="11.5" font-weight="700" class="mono">local-ipc.sock</text>
-  <text x="507" y="121" text-anchor="middle" fill="#94A3B8" font-size="9.6" class="sans">Unix Socket 守护进程</text>
+  <text x="507" y="121" text-anchor="middle" fill="#94A3B8" font-size="9.6" class="sans">MacCommander.app 守护</text>
 
   <rect x="434" y="146" width="146" height="62" rx="11" fill="url(#cardBg)" stroke="#A78BFA" stroke-opacity="0.54" stroke-width="1.25" stroke-dasharray="4 3"/>
   <text x="507" y="166" text-anchor="middle" fill="#C4B5FD" font-size="8.8" font-weight="700" class="sans">自动降级</text>
@@ -168,7 +168,7 @@
   <text x="304" y="292" text-anchor="middle" fill="#FDE68A" font-size="9" font-weight="700" class="sans">你的私人 VPS</text>
   <text x="304" y="319" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="700" class="sans">自建私有网关</text>
   <text x="304" y="339" text-anchor="middle" fill="#CBD5E1" font-size="10.5" class="sans">交给你的 AI 部署</text>
-  <text x="304" y="362" text-anchor="middle" fill="#94A3B8" font-size="9.8" class="mono">TLS · Bearer &gt;=43</text>
+  <text x="304" y="362" text-anchor="middle" fill="#94A3B8" font-size="9.8" class="mono">TLS · Bearer ≥43 位</text>
 
   <rect x="434" y="266" width="146" height="112" rx="12" fill="url(#cardBg)" stroke="#818CF8" stroke-opacity="0.58" stroke-width="1.25"/>
   <rect x="466" y="280" width="82" height="17" rx="8.5" fill="#6366F1" fill-opacity="0.18" stroke="#818CF8" stroke-opacity="0.45"/>
@@ -186,7 +186,7 @@
   <text x="695" y="206" text-anchor="middle" fill="#CBD5E1" font-size="10.5" class="sans">读写禁写三级策略</text>
   <text x="695" y="226" text-anchor="middle" fill="#CBD5E1" font-size="10.5" class="sans">路径写锁 · SHA-256</text>
   <text x="695" y="246" text-anchor="middle" fill="#CBD5E1" font-size="10.5" class="sans">原子写入自动备份</text>
-  <text x="695" y="266" text-anchor="middle" fill="#94A3B8" font-size="10" class="mono">sandbox-exec</text>
+  <text x="695" y="266" text-anchor="middle" fill="#94A3B8" font-size="8.5" class="mono">sandbox-exec · denyRead</text>
   <rect x="644" y="284" width="102" height="22" rx="11" fill="#0EA5E9" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.4"/>
   <text x="695" y="298.5" text-anchor="middle" fill="#7DD3FC" font-size="9.5" font-weight="600" class="sans">本地 + 远程共用</text>
 
@@ -198,8 +198,9 @@
 
   <rect x="802" y="177" width="136" height="86" rx="12" fill="url(#cardBg)" stroke="#818CF8" stroke-opacity="0.55" stroke-width="1.25"/>
   <text x="870" y="200" text-anchor="middle" fill="#C7D2FE" font-size="8.8" font-weight="700" class="sans">原生桌面 + 网页</text>
-  <text x="870" y="222" text-anchor="middle" fill="#F8FAFC" font-size="12" font-weight="700" class="sans">桌面与浏览器 (8)</text>
-  <text x="870" y="243" text-anchor="middle" fill="#94A3B8" font-size="10" class="sans">无障碍 · 截图 · Chrome</text>
+  <text x="870" y="220" text-anchor="middle" fill="#F8FAFC" font-size="12" font-weight="700" class="sans">桌面与浏览器 (8)</text>
+  <text x="870" y="237" text-anchor="middle" fill="#94A3B8" font-size="9.6" class="sans">Esc×2 · 截图</text>
+  <text x="870" y="251" text-anchor="middle" fill="#94A3B8" font-size="9.6" class="sans">Chrome V2.1</text>
 
   <rect x="802" y="278" width="136" height="86" rx="12" fill="url(#cardBg)" stroke="#A78BFA" stroke-opacity="0.55" stroke-width="1.25"/>
   <text x="870" y="301" text-anchor="middle" fill="#DDD6FE" font-size="8.8" font-weight="700" class="sans">专业扩展</text>

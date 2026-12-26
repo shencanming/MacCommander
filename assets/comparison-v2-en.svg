@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 506" width="960" height="506" fill="none" role="img" aria-label="MacCommander 对比市面通用 MCP 与 Desktop Commander">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 506" width="960" height="506" fill="none" role="img" aria-label="MacCommander vs Typical GitHub MCPs and Desktop Commander">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="960" y2="506" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#0B0F1A"/>
@@ -26,7 +26,7 @@
       <rect x="656" y="16" width="284" height="474" rx="14"/>
     </clipPath>
     <style>
-      .sans { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "SF Pro Text", "Segoe UI", sans-serif; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif; }
       @keyframes slideGlow { from { transform: translateX(-280px); } to { transform: translateX(300px); } }
       .shimmer-bar { animation: slideGlow 3.2s ease-in-out infinite; }
       @media (prefers-reduced-motion: reduce) {
@@ -45,18 +45,18 @@
   </g>
 
   <!-- Headers -->
-  <text x="28" y="51" fill="#94A3B8" font-size="12" font-weight="700" letter-spacing="1" class="sans">核心能力对比</text>
+  <text x="26" y="51" fill="#CBD5E1" font-size="11.2" font-weight="700" letter-spacing="1.1" class="sans">CAPABILITY</text>
 
   <rect x="232" y="28" width="202" height="36" rx="10" fill="#131926" stroke="#25314D"/>
-  <text x="333" y="51" text-anchor="middle" fill="#94A3B8" font-size="12.5" font-weight="600" class="sans">市面通用 MCP</text>
+  <text x="333" y="51" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="600" class="sans">Typical GitHub MCPs</text>
 
   <rect x="444" y="28" width="202" height="36" rx="10" fill="#131926" stroke="#25314D"/>
-  <text x="545" y="51" text-anchor="middle" fill="#94A3B8" font-size="12.2" font-weight="600" class="sans">Desktop Commander</text>
+  <text x="545" y="51" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="600" class="sans">Desktop Commander</text>
 
   <rect x="670" y="28" width="256" height="36" rx="10" fill="url(#mcPill)"/>
   <text x="798" y="51" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" class="sans">⌘  MacCommander</text>
 
-  <!-- Alternating row bands -->
+  <!-- Alternating row bands (9 rows, pitch 44, top y=84) -->
   <g>
     <rect x="18" y="84" width="630" height="40" rx="8" fill="#111725" fill-opacity="0.72"/>
     <rect x="18" y="172" width="630" height="40" rx="8" fill="#111725" fill-opacity="0.72"/>
@@ -75,111 +75,111 @@
     <line x1="670" y1="434" x2="926" y2="434"/>
   </g>
 
-  <!-- ROW 1 -->
-  <text x="28" y="108.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">零确认窗直连</text>
+  <!-- ROW 1: Zero-Popup Direct Control (cy=104) -->
+  <text x="28" y="108.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Zero-Popup Direct Control</text>
   <circle cx="250" cy="104" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 250 99 L 254.6 107 H 245.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="267" y="108" fill="#94A3B8" font-size="11.5" class="sans">频繁弹窗要求确认</text>
+  <text x="267" y="108" fill="#CBD5E1" font-size="11.2" class="sans">Frequent confirm spam</text>
   <circle cx="462" cy="104" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 462 99 L 466.6 107 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="479" y="108" fill="#94A3B8" font-size="11.5" class="sans">客户端逐次弹窗确认</text>
+  <text x="479" y="108" fill="#CBD5E1" font-size="11.2" class="sans">Per-step client prompts</text>
   <circle cx="678" cy="104" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 104 L 677 107 L 682.2 101" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="108" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">默认免弹窗 + 本地策略直连</text>
+  <text x="696" y="108" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">destructiveHint: false + local policy</text>
 
-  <!-- ROW 2 -->
-  <text x="28" y="152.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">本地 + 自建远程双模</text>
+  <!-- ROW 2: Local + Self-Hosted Remote (cy=148) -->
+  <text x="28" y="152.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Local + Self-Hosted Remote</text>
   <circle cx="250" cy="148" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 247 145 L 253 151 M 253 145 L 247 151" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="267" y="152" fill="#64748B" font-size="11.5" class="sans">仅限本地 stdio</text>
+  <text x="267" y="152" fill="#94A3B8" font-size="11.2" class="sans">Local stdio only</text>
   <circle cx="462" cy="148" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 462 143 L 466.6 151 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="479" y="152" fill="#94A3B8" font-size="11.5" class="sans">可选官方云端中转</text>
+  <text x="479" y="152" fill="#CBD5E1" font-size="11.2" class="sans">Optional vendor relay</text>
   <circle cx="678" cy="148" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 148 L 677 151 L 682.2 145" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="152" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">纯本地 + AI 可自建私人 VPS</text>
+  <text x="696" y="152" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">Local default + AI-deployable VPS</text>
 
-  <!-- ROW 3 -->
-  <text x="28" y="196.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">全栈一站式 18 工具</text>
+  <!-- ROW 3: All-in-One Scope (cy=192) -->
+  <text x="28" y="196.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">All-in-One Tool Suite</text>
   <circle cx="250" cy="192" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 247 189 L 253 195 M 253 189 L 247 195" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="267" y="196" fill="#64748B" font-size="11.5" class="sans">功能分散需装多个</text>
+  <text x="267" y="196" fill="#94A3B8" font-size="11.2" class="sans">Single-purpose servers</text>
   <circle cx="462" cy="192" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 462 187 L 466.6 195 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="479" y="196" fill="#94A3B8" font-size="11.5" class="sans">主打文件与终端</text>
+  <text x="479" y="196" fill="#CBD5E1" font-size="11.2" class="sans">Files + shell mainly</text>
   <circle cx="678" cy="192" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 192 L 677 195 L 682.2 189" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="196" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">18 工具 · Chrome · Blender</text>
+  <text x="696" y="196" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">18 tools · Chrome V2.1 · Blender</text>
 
-  <!-- ROW 4 -->
-  <text x="28" y="240.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">原生 macOS 桌面控制</text>
+  <!-- ROW 4: Native macOS GUI & AX (cy=236) -->
+  <text x="28" y="240.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Native macOS GUI &amp; AX</text>
   <circle cx="250" cy="236" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 247 233 L 253 239 M 253 233 L 247 239" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="267" y="240" fill="#64748B" font-size="11.5" class="sans">需额外安装插件</text>
+  <text x="267" y="240" fill="#94A3B8" font-size="11.2" class="sans">Separate plugin needed</text>
   <circle cx="462" cy="236" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 459 233 L 465 239 M 465 233 L 459 239" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="479" y="240" fill="#64748B" font-size="11.5" class="sans">不支持</text>
+  <text x="479" y="240" fill="#94A3B8" font-size="11.2" class="sans">Not included</text>
   <circle cx="678" cy="236" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 236 L 677 239 L 682.2 233" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="240" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">无障碍 + 后台点击 + 截图</text>
+  <text x="696" y="240" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">Daemon + Esc×2 killswitch + AX</text>
 
-  <!-- ROW 5 -->
-  <text x="28" y="284.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">绕过宿主沙箱 (IPC)</text>
+  <!-- ROW 5: Host Sandbox Bypass (IPC) (cy=280) -->
+  <text x="28" y="284.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Host Sandbox Bypass (IPC)</text>
   <circle cx="250" cy="280" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 247 277 L 253 283 M 253 277 L 247 283" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="267" y="284" fill="#64748B" font-size="11.5" class="sans">仅受限子进程</text>
+  <text x="267" y="284" fill="#94A3B8" font-size="11.2" class="sans">Child process only</text>
   <circle cx="462" cy="280" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 459 277 L 465 283 M 465 277 L 459 283" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="479" y="284" fill="#64748B" font-size="11.5" class="sans">仅受限子进程</text>
+  <text x="479" y="284" fill="#94A3B8" font-size="11.2" class="sans">Child process only</text>
   <circle cx="678" cy="280" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 280 L 677 283 L 682.2 277" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="284" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">Unix Socket 守护 + 自动回退</text>
+  <text x="696" y="284" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">local-ipc.sock + auto fallback</text>
 
-  <!-- ROW 6 -->
-  <text x="28" y="328.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">长命令防超时</text>
+  <!-- ROW 6: Long-Command Protection (cy=324) -->
+  <text x="28" y="328.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Long-Command Protection</text>
   <circle cx="250" cy="324" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 247 321 L 253 327 M 253 321 L 247 327" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="267" y="328" fill="#64748B" font-size="11.5" class="sans">易阻塞卡死超时</text>
+  <text x="267" y="328" fill="#94A3B8" font-size="11.2" class="sans">Blocks &amp; times out</text>
   <circle cx="462" cy="324" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 462 319 L 466.6 327 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="479" y="328" fill="#94A3B8" font-size="11.5" class="sans">长任务易触超时</text>
+  <text x="479" y="328" fill="#CBD5E1" font-size="11.2" class="sans">Can hit client timeout</text>
   <circle cx="678" cy="324" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 324 L 677 327 L 682.2 321" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="328" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">&lt;= 15s 封顶 + 自动转后台</text>
+  <text x="696" y="328" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">&lt;= 15s clamp + auto background</text>
 
-  <!-- ROW 7 -->
-  <text x="28" y="372.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">原子写入与自动备份</text>
+  <!-- ROW 7: Atomic Writes & Backups (cy=368) -->
+  <text x="28" y="372.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Atomic Writes &amp; Backups</text>
   <circle cx="250" cy="368" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 247 365 L 253 371 M 253 365 L 247 371" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="267" y="372" fill="#64748B" font-size="11.5" class="sans">直接覆盖无保护</text>
+  <text x="267" y="372" fill="#94A3B8" font-size="11.2" class="sans">Raw overwrite</text>
   <circle cx="462" cy="368" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 462 363 L 466.6 371 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="479" y="372" fill="#94A3B8" font-size="11.5" class="sans">直接修改文件</text>
+  <text x="479" y="372" fill="#CBD5E1" font-size="11.2" class="sans">Direct edits</text>
   <circle cx="678" cy="368" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 368 L 677 371 L 682.2 365" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="372" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">路径写锁 + SHA-256 + 备份</text>
+  <text x="696" y="372" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">Path lock + SHA-256 + backup</text>
 
-  <!-- ROW 8 -->
-  <text x="28" y="416.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">macOS 沙箱与禁写保护</text>
+  <!-- ROW 8: macOS Sandbox & Deny Rules (cy=412) -->
+  <text x="28" y="416.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Sandbox &amp; Deny Rules</text>
   <circle cx="250" cy="412" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 250 407 L 254.6 415 H 245.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="267" y="416" fill="#94A3B8" font-size="11.5" class="sans">仅单一白名单目录</text>
+  <text x="267" y="416" fill="#CBD5E1" font-size="11.2" class="sans">Single allowlist path</text>
   <circle cx="462" cy="412" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 462 407 L 466.6 415 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="479" y="416" fill="#94A3B8" font-size="11.5" class="sans">仅允许目录限制</text>
+  <text x="479" y="416" fill="#CBD5E1" font-size="11.2" class="sans">Allowed dirs only</text>
   <circle cx="678" cy="412" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 412 L 677 415 L 682.2 409" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="416" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">读写禁写三级 + sandbox-exec</text>
+  <text x="696" y="416" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">sandbox-exec + shared denyRead</text>
 
-  <!-- ROW 9 -->
-  <text x="28" y="460.5" fill="#F1F5F9" font-size="12.5" font-weight="600" class="sans">零依赖与 AI 一键部署</text>
+  <!-- ROW 9: Zero-Install & AI Setup (cy=456) -->
+  <text x="28" y="460.5" fill="#F1F5F9" font-size="12.2" font-weight="600" class="sans">Zero-Install &amp; Native App</text>
   <circle cx="250" cy="456" r="8.5" fill="#F43F5E" fill-opacity="0.14" stroke="#FB7185" stroke-width="1.3"/>
   <path d="M 247 453 L 253 459 M 253 453 L 247 459" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="267" y="460" fill="#64748B" font-size="11.5" class="sans">需装 npm / venv 依赖</text>
+  <text x="267" y="460" fill="#94A3B8" font-size="11.2" class="sans">Heavy npm / venv setup</text>
   <circle cx="462" cy="456" r="8.5" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.3"/>
   <path d="M 462 451 L 466.6 459 H 457.4 Z" stroke="#FBBF24" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-  <text x="479" y="460" fill="#94A3B8" font-size="11.5" class="sans">需 npx 下载包</text>
+  <text x="479" y="460" fill="#CBD5E1" font-size="11.2" class="sans">npx downloads deps</text>
   <circle cx="678" cy="456" r="8.5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-width="1.3"/>
   <path d="M 674.2 456 L 677 459 L 682.2 453" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="696" y="460" fill="#F8FAFC" font-size="11.8" font-weight="600" class="sans">零 npm install + 一键 setup</text>
+  <text x="696" y="460" fill="#F8FAFC" font-size="11.5" font-weight="600" class="sans">Native .dmg + Homebrew / npx</text>
 </svg>

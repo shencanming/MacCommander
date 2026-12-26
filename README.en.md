@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/hero-flow-en.svg" width="100%" alt="MacCommander — Gemini / ChatGPT / Claude → MacCommander → 4 Guardrails & Native Engine → Your Mac" />
+  <img src="assets/hero-flow-v2-en.svg" width="100%" alt="MacCommander — Gemini / ChatGPT / Claude → MacCommander → 4 Guardrails & Native Engine → Your Mac" />
 </p>
 
 Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet remain trapped inside a chat box — either completely cut off from your machine or restricted to a single folder. Meanwhile, most GitHub MCP servers only cover a narrow slice, pull heavy dependencies, or interrupt every action with confirmation popups.
@@ -40,15 +40,10 @@ Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet rema
 
 Download **[`MacCommander-1.2.1-arm64.dmg` from GitHub Releases](https://github.com/shencanming/MacCommander/releases/latest)** (Apple Silicon, macOS 13+), open it, and drag **MacCommander** into **Applications**:
 
-- **Bundled Node 22** — zero prerequisites, no Homebrew or Node install required.
-- **All 18 tools ready out of the box** (including native screenshot, mouse/keyboard, AX desktop automation, and Menu Bar Logo).
-- **v1.1.0 Built-in Native Desktop Engine**: `ScreenCaptureKit` capture (macOS 14+, with `screencapture` fallback), UTF-16 safe chunked typing (fixes 20-char `mac_type` truncation), `drag` / `batch` multi-step actions, global double-`Esc` emergency killswitch, and user-mouse idle yield & safe cursor restore.
-- **v1.1.1 Security Hardening + Native LLM Settings**: Native SwiftUI LLM provider settings tab (Ollama / LM Studio / OpenAI-compatible presets with live `/models` test), unified `denyRead` across file tools and `sandbox-exec` (with APFS case-insensitivity and symlink guards), whole-`dataDir` read/write sealing, non-Python `Parent.method` disambiguation in `mac_code`, per-UID isolated `tempDir`, and split `stdout`/`stderr` on `mac_shell` auto-backgrounding.
-- **v1.2.0 Distribution, Pluggable Modules & Explicit Annotations**: Explicit `readOnlyHint`/`openWorldHint` on all 18 tools (default keeps zero-popup `destructiveHint: false`, opt-in `--strict-hints` or App toggle), `mac_read_file` batch `paths` + negative `offset` tail read, `--profile core` + App toggles for `mac_blender`/`mac_llm`, official MCP Registry `server.json`, Homebrew Cask, and `npx` support.
-- **v1.2.1 Auto EN/ZH System Locale + Core Moat Diagram**: MacCommander.app and menu bar popover automatically match your macOS system language with zero clutter toggles (English on non-Chinese macOS, Chinese on Chinese macOS), paired with a bilingual DMG installer and an animated 4-pillar moat diagram in Row 2.
-- **Visual permissions guide, folder policy editor, one-click command copy, and one-click Claude Desktop setup.**
-- Because this initial release uses free ad-hoc signing, if macOS Gatekeeper warns on first launch, click **Open Anyway** in **System Settings → Privacy & Security**, or run `xattr -cr /Applications/MacCommander.app` once.
-- Developers can also build locally from source via `bash scripts/build-dmg.sh`.
+- **Bundled Node 22 & all 18 tools**: zero prerequisites; ships out of the box with the persistent native desktop engine (`ScreenCaptureKit`, UTF-16 chunked typing, global double-`Esc` killswitch, mouse yield & cursor restore) and Chrome V2.1 anti-misclick guards.
+- **Auto macOS locale & visual control center**: automatically follows your macOS system language (EN / ZH) with zero clutter toggles, plus Menu Bar companion, visual permissions guide, folder policy editor, native LLM provider settings (Ollama / LM Studio / OpenAI-compatible), and one-click Claude Desktop setup.
+- **First-launch Gatekeeper note**: this free release uses ad-hoc signing; if macOS warns on first launch, click **Open Anyway** in **System Settings → Privacy & Security**, or run `xattr -cr /Applications/MacCommander.app` once.
+- **Build from source**: run `bash scripts/build-dmg.sh` anytime to build your own `.dmg`.
 
 ### Option 2: Homebrew Cask / `npx` / CLI
 
@@ -68,7 +63,8 @@ Just send this repo link to your AI assistant with one sentence:
 Or run this single line yourself:
 
 ```bash
-git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~/MacCommander && npm run setup
+git clone https://github.com/shencanming/MacCommander.git ~/MacCommander \
+  && cd ~/MacCommander && npm run setup
 ```
 
 #### For AI Assistants
@@ -84,7 +80,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 Benchmarked against typical single-purpose GitHub MCP servers and [Desktop Commander](https://desktopcommander.app/) — built for zero-popup, full-stack macOS control with both Local and Self-Hosted Remote modes:
 
 <p align="center">
-  <img src="assets/comparison-en.svg" width="100%" alt="MacCommander vs Typical GitHub MCPs and Desktop Commander" />
+  <img src="assets/comparison-v2-en.svg" width="100%" alt="MacCommander vs Typical GitHub MCPs and Desktop Commander" />
 </p>
 
 ---
@@ -92,7 +88,7 @@ Benchmarked against typical single-purpose GitHub MCP servers and [Desktop Comma
 ## Architecture
 
 <p align="center">
-  <img src="assets/architecture-en.svg" width="100%" alt="MacCommander Dual-Mode Architecture" />
+  <img src="assets/architecture-v2-en.svg" width="100%" alt="MacCommander Dual-Mode Architecture" />
 </p>
 
 - **Track A — Local MCP (Default, Zero Server)**: Gemini, ChatGPT, Claude Desktop (stdio) → `mac-local-mcp.mjs` (profile filter, trace, `<= 15s` timeout clamp) → `local-ipc.sock` daemon (automatic in-process fallback).
@@ -125,6 +121,9 @@ best_for:
     macOS Local Agent (Codex / Claude Code-like control beyond one folder)
   - Zero-popup direct execution under user-configured agent.json policies
   - Local-only default OR private AI-deployed remote VPS gateway
+install_brew: "brew install --cask shencanming/tap/maccommander"
+install_npx: "npx -y maccommander --profile core"
+mcp_registry: "io.github.shencanming/maccommander"
 install_local: >-
   git clone https://github.com/shencanming/MacCommander.git ~/MacCommander
   && cd ~/MacCommander && npm run setup -- --json
@@ -138,11 +137,10 @@ tools:
   ext_11:
     [mac_browser, mac_blender, mac_code, mac_llm, mac_desktop,
      mac_screenshot, mac_click, mac_move, mac_key, mac_type, mac_scroll]
-profiles: [full, web-code, web-desktop, antigravity, blender]
+profiles: [full, core, web-code, web-desktop, antigravity, blender]
 safety_guarantees:
-  - "destructiveHint: false (no per-step confirmation spam)"
-  - Read / Write / Deny roots (macAllowedRoots, macWriteRoots,
-    macDenyWriteRoots) + optional sandbox-exec
+  - "destructiveHint: false by default (opt-in --strict-hints or App toggle)"
+  - Unified denyRead + dataDir sealing + Read/Write/Deny roots + sandbox-exec
   - Per-path write lock, expectedSha256 optimistic lock, atomic backup
   - mac_shell autoBackgroundMs <= 15s (prevents client timeouts)
   - At-most-once remote delivery & crash recovery (ws-client-state.json)
@@ -182,7 +180,7 @@ tests: "npm test (43/43 passing)"
 
 ## Manual Setup & Client Configuration
 
-If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **43** tests pass in ~1–2 seconds).
+If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (note: native `MacCommander.app` defaults to `~/Library/Application Support/MacCommander`, while standalone CLI keeps the legacy `Private MCP` folder name; replace `YOUR_USERNAME` and keep `localOnly: true`), and run `npm test` (all **43** tests pass in ~1–2 seconds).
 
 ### Add to Gemini / ChatGPT / Claude Local MCP
 
@@ -273,6 +271,18 @@ GUI tools (`mac_screenshot`, `mac_desktop`, `mac_click`, `mac_move`, `mac_key`, 
 
 - **Command rewriting (`rtk`)**: Disabled by default. Set `PRIVATE_MCP_ENABLE_RTK=1` to opt in to automatic `rtk rewrite` in `mac_shell` (pass `raw: true` to bypass per call).
 - **Remote transport (`mac-ws-client*.mjs` / HTTP polling)**: Disabled by default (`localOnly: true` in `agent.json`). **No hosted public relay server is provided** — MacCommander runs 100% locally unless you deploy your own private gateway. See **[docs/REMOTE-GATEWAY.md](docs/REMOTE-GATEWAY.md)** for the full AI-executable protocol spec.
+
+</details>
+
+<details>
+<summary><strong>Release Highlights (v1.1.0 – v1.2.1)</strong></summary>
+
+- **v1.2.1**: Automatic macOS system-language EN/ZH UI in `MacCommander.app` and the Menu Bar companion (zero clutter toggles), bilingual DMG installer background, and unified 4-tier downward hero flow diagram.
+- **v1.2.0**: Published to npmjs (`maccommander`), Official MCP Registry (`io.github.shencanming/maccommander`), and Homebrew Cask; explicit annotations on all 18 tools (default zero-popup, opt-in `--strict-hints`); `mac_read_file` batch `paths` + negative `offset` tail read; `--profile core` and App toggles for `mac_blender`/`mac_llm`.
+- **v1.1.1**: Native SwiftUI LLM provider settings (Ollama / LM Studio / OpenAI-compatible presets with live `/models` test), unified `denyRead` (with APFS case-insensitivity and symlink guards), whole-`dataDir` sealing, non-Python `Parent.method` disambiguation in `mac_code`, per-UID `tempDir`, and split `stdout`/`stderr` on `mac_shell` auto-backgrounding.
+- **v1.1.0**: Persistent native desktop engine inside `MacCommander.app` (`ScreenCaptureKit`, UTF-16 chunked typing, `drag`/`batch`, double-`Esc` killswitch, mouse yield & cursor restore) plus Chrome V2.1 `(tabId, ver)` lock, `expectedLabel`, `loop_breaker`, and `hover visibleDelta`.
+
+Full history on [GitHub Releases](https://github.com/shencanming/MacCommander/releases).
 
 </details>
 
