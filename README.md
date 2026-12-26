@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/moat-zh.svg" width="100%" alt="MacCommander 四大核心护城河：内核级 sandbox-exec 沙盒、Chrome V2.1 防误点护栏、全局双击 Esc 急停、原生 SwiftUI Mac App" />
+  <img src="assets/core-moat-zh.svg" width="100%" alt="MacCommander 四大核心护城河：内核级 sandbox-exec 沙盒、Chrome V2.1 防误点护栏、全局双击 Esc 急停、原生 SwiftUI Mac App" />
 </p>
 
 市面上的网页端与对话端 AI（Gemini、ChatGPT、Claude）越来越强，却始终被关在对话框里——要么完全碰不到本机，要么最多只允许挂载单个文件夹；而 GitHub 上大多数 MCP 要么功能残缺、要么依赖繁重、要么每一步都弹确认窗打断你。

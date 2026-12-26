@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/moat-en.svg" width="100%" alt="MacCommander Four-Pillar Moat: Kernel sandbox-exec, Chrome V2.1 anti-misclick guards, global double-Esc killswitch, and native SwiftUI Mac App" />
+  <img src="assets/core-moat-en.svg" width="100%" alt="MacCommander Four-Pillar Moat: Kernel sandbox-exec, Chrome V2.1 anti-misclick guards, global double-Esc killswitch, and native SwiftUI Mac App" />
 </p>
 
 Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet remain trapped inside a chat box — either completely cut off from your machine or restricted to a single folder. Meanwhile, most GitHub MCP servers only cover a narrow slice, pull heavy dependencies, or interrupt every action with confirmation popups.
