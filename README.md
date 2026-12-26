@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>把 Gemini、ChatGPT、Claude 等网页/对话端 AI，直接变成像 Codex 一样的 Mac 本地全能 Agent —— 突破“只能看单个文件夹”的牢笼，一行命令让对话框直接接管整台电脑。</strong>
+  <strong>把 Gemini、ChatGPT、Claude 等网页/对话端 AI，变成真正带内核级 <code>sandbox-exec</code> 沙盒 + Chrome V2.1 防误点护栏 + 全局双击 <code>Esc</code> 急停的 macOS 全能 Agent。</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="0 npm install" src="https://img.shields.io/badge/deps-0%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 42/42" src="https://img.shields.io/badge/tests-42%2F42-10b981?style=flat" />
+  <img alt="Tests 43/43" src="https://img.shields.io/badge/tests-43%2F43-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -38,17 +38,27 @@
 
 ### 方式一：双击安装原生 Mac App（推荐）
 
-直接前往 **[GitHub Releases 下载 `MacCommander-1.1.1-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
+直接前往 **[GitHub Releases 下载 `MacCommander-1.2.0-arm64.dmg`](https://github.com/shencanming/MacCommander/releases/latest)**（Apple Silicon，macOS 13+），双击拖入「应用程序」文件夹即可使用：
 
 - **内置 Node 22**，零环境依赖，无需自己装 Node / Homebrew。
 - **开箱自带全部 18 个工具**（含原生截图、键鼠、AX 桌面自动化与菜单栏 Logo），不再缺少桌面辅助程序。
 - **v1.1.0 内置常驻桌面引擎**：`ScreenCaptureKit` 高速截屏（macOS 14+，低版本自动回退）、UTF-16 安全分块输入（根治 `mac_type` 20 字符截断）、`drag` / `batch` 多步连发、全局双击 `Esc` 急停、用户鼠标礼让与光标自动归位。
 - **v1.1.1 安全纵深加固 + 原生扩展模型设置**：新增「扩展模型（LLM）」原生设置页（Ollama / LM Studio / OpenAI 兼容预设与在线测连拉模）、统一共享 `denyRead` 敏感目录保护（含 APFS 大小写与符号链接防御）、`dataDir` 整目录读写封锁、`mac_code` 非 Python `Parent.method` 作用域消歧、UID 隔离专属 `tempDir` 与 `mac_shell` 后台首包 `stdout`/`stderr` 分离。
+- **v1.2.0 冲星分发 + 可插拔模块与精确标注**：补全 18 工具的 `readOnlyHint`/`openWorldHint`（默认保持零确认窗，支持 `--strict-hints` 或 App 安全页一键开启高危确认）；`mac_read_file` 支持 `paths` 批量读与负 `offset` 倒序尾读；新增 `--profile core` 与 App 内 `mac_blender`/`mac_llm` 开关；提供 `server.json`、Homebrew Tap 与 `npx` 一键接入。
 - **可视化权限引导 + 目录白名单 + 一键复制启动命令 / 一键写入 Claude Desktop**。
 - 首次打开若 macOS 提示「无法验证开发者」（当前为免费 ad-hoc 签名版），可在 **系统设置 → 隐私与安全性** 点击 **仍要打开**，或在终端执行一次 `xattr -cr /Applications/MacCommander.app`。
 - 开发者也可随时从源码本地构建：`bash scripts/build-dmg.sh`。
 
-### 方式二：命令行 / 交给 AI 助手
+### 方式二：Homebrew Cask / `npx` / 命令行
+
+```bash
+# Homebrew Cask（推荐 CLI 用户）
+brew install --cask shencanming/tap/maccommander
+
+# npx 直接启动（可选 --profile core 精简至 16 工具，或 --strict-hints 开启高危确认）
+npx -y github:shencanming/MacCommander
+npx -y maccommander --profile core
+```
 
 把仓库地址发给你的 AI 助手，附上这一句话就行：
 
@@ -107,7 +117,7 @@ git clone https://github.com/shencanming/MacCommander.git ~/MacCommander && cd ~
 
 ```yaml
 name: MacCommander
-version: "1.1.1"
+version: "1.2.0"
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
   - Turn Gemini / ChatGPT / Claude web & chat AI into a full-machine
@@ -138,7 +148,7 @@ safety_guarantees:
   - Built-in native desktop daemon (ScreenCaptureKit, UTF-16 chunked typing, drag/batch, double-Esc killswitch, mouse yield & cursor restore)
   - Chrome V2.1 guards ((tabId, ver) lock, expectedLabel, loop_breaker, hover visibleDelta)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
-tests: "npm test (42/42 passing)"
+tests: "npm test (43/43 passing)"
 ```
 
 ---
@@ -153,7 +163,7 @@ tests: "npm test (42/42 passing)"
 | `mac_shell` | 执行终端命令，长耗时任务自动转入后台会话（`autoBackgroundMs <= 15s`） |
 | `mac_process` | 管理持久化后台终端会话（`start` / `output` / `wait` / `input` / `terminate` / `list`） |
 | `mac_list_directory` | 目录浏览，支持 `depth`（`1–5`）、`offset` 与 `limit` 分页 |
-| `mac_read_file` | UTF-8 文本读取，返回 SHA-256 校验和并支持按行分页 |
+| `mac_read_file` | UTF-8 文本读取，返回 SHA-256 校验和，支持按行分页、**负 `offset` 倒序尾读**（如 `-50`）与 **`paths` 批量读（最多 16 个 / 512 KiB）** |
 | `mac_write_file` | 原子写入，支持 `expectedSha256` 乐观锁与自动备份 |
 | `mac_files` | 搜索、编辑、补丁、复制、移动，以及文档提取/转换（`TXT` / `MD` / `PDF` / `DOCX` / `XLSX`） |
 
@@ -163,7 +173,7 @@ tests: "npm test (42/42 passing)"
 | :--- | :--- |
 | `mac_browser` | Headless / CDP Chrome 自动化（基于内置 `ws@8.22.0`），内置 V2.1 `(tabId, ver)` 版本锁、`expectedLabel` 校验、`loop_breaker` 死循环熔断与 `hover` `visibleDelta` |
 | `mac_blender` | 通过 `private-mcp-blender-bridge.py` 连接运行中的 Blender |
-| `mac_code` | 代码符号导航与编辑（`.py` 使用 Python `ast`；其他语言采用正则与括号匹配，复杂 JS/TS/Swift 建议配合复核） |
+| `mac_code` | **零配置轻量符号索引与安全编辑**（`<50ms`，无需重型 LSP 守护进程；完整类型检查可直接配合 `mac_shell` 跑 `tsc`/`swift`/`pytest`） |
 | `mac_llm` | 可选调用 OpenAI 兼容网关（可在 `MacCommander.app` →「扩展模型」页面直接配置 Ollama / LM Studio / 自定义网关并一键测连，密钥以 `0600` 保存并自动加入禁写保护；或手动编辑 `llm-providers.json`） |
 | `mac_desktop`、`mac_screenshot`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll` | 原生 macOS 桌面控制：`MacCommander.app` 内置常驻守护引擎（缺失时自动回退 CLI / `vendor/ax-action`），支持 `ScreenCaptureKit` 截屏、UTF-16 安全分块输入、`drag` / `batch` 连发、全局双击 `Esc` 急停、用户鼠标礼让与光标归位；需授予“辅助功能”与“屏幕录制”权限 |
 
@@ -171,7 +181,7 @@ tests: "npm test (42/42 passing)"
 
 ## 手动部署与客户端配置
 
-如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**42/42** 测试约 1–2 秒跑完）。
+如果不想跑 `npm run setup`，手动克隆仓库、把 `agent.example.json` 复制到 `~/Library/Application Support/Private MCP/agent.json`（把 `YOUR_USERNAME` 换成你的用户名，保持 `localOnly: true`），再执行 `npm test`（**43/43** 测试约 1–2 秒跑完）。
 
 ### 添加到 Gemini / ChatGPT / Claude 本地 MCP
 
@@ -215,6 +225,7 @@ node /path/to/MacCommander/mac-local-mcp.mjs --profile web-desktop
 | Profile | 包含 / 排除范围 |
 | :--- | :--- |
 | `full` *(默认)* | 全部 18 个工具 |
+| `core` | 排除可选扩展 `mac_blender`、`mac_llm`（16 个核心与桌面工具） |
 | `web-code` | `mac_status`、`mac_shell`、`mac_process`、`mac_list_directory`、`mac_read_file`、`mac_write_file`、`mac_files`、`mac_code`、`mac_llm` |
 | `web-desktop` | `mac_status`、`mac_shell`、`mac_files`、`mac_screenshot`、`mac_click`、`mac_move`、`mac_key`、`mac_type`、`mac_scroll`、`mac_desktop`、`mac_browser`、`mac_llm` |
 | `antigravity` | 排除 `mac_shell`、`mac_process`、`mac_list_directory`、`mac_read_file`、`mac_write_file` |

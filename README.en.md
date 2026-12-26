@@ -5,7 +5,7 @@
 <h1 align="center">MacCommander</h1>
 
 <p align="center">
-  <strong>Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent like Codex — break out of single-folder limits and control your entire Mac with one command.</strong>
+  <strong>Full-machine macOS Local Agent MCP for Gemini, ChatGPT, and Claude — with kernel <code>sandbox-exec</code> isolation, Chrome V2.1 anti-misclick guards, and global double-<code>Esc</code> emergency killswitch.</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <img alt="Node 22+" src="https://img.shields.io/badge/node-22%2B-0ea5e9?style=flat&logo=nodedotjs&logoColor=white" />
   <img alt="Local + Self-Hosted Remote" src="https://img.shields.io/badge/mode-local%20%2B%20remote-f59e0b?style=flat" />
   <img alt="0 npm install" src="https://img.shields.io/badge/deps-0%20npm%20install-6366f1?style=flat" />
-  <img alt="Tests 42/42" src="https://img.shields.io/badge/tests-42%2F42-10b981?style=flat" />
+  <img alt="Tests 43/43" src="https://img.shields.io/badge/tests-43%2F43-10b981?style=flat" />
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-64748b?style=flat" />
 </p>
 
@@ -38,17 +38,27 @@ Web and chat AI clients (Gemini, ChatGPT, Claude) keep getting smarter, yet rema
 
 ### Option 1: Native Mac App (Recommended, Double-Click `.dmg`)
 
-Download **[`MacCommander-1.1.1-arm64.dmg` from GitHub Releases](https://github.com/shencanming/MacCommander/releases/latest)** (Apple Silicon, macOS 13+), open it, and drag **MacCommander** into **Applications**:
+Download **[`MacCommander-1.2.0-arm64.dmg` from GitHub Releases](https://github.com/shencanming/MacCommander/releases/latest)** (Apple Silicon, macOS 13+), open it, and drag **MacCommander** into **Applications**:
 
 - **Bundled Node 22** — zero prerequisites, no Homebrew or Node install required.
 - **All 18 tools ready out of the box** (including native screenshot, mouse/keyboard, AX desktop automation, and Menu Bar Logo).
 - **v1.1.0 Built-in Native Desktop Engine**: `ScreenCaptureKit` capture (macOS 14+, with `screencapture` fallback), UTF-16 safe chunked typing (fixes 20-char `mac_type` truncation), `drag` / `batch` multi-step actions, global double-`Esc` emergency killswitch, and user-mouse idle yield & safe cursor restore.
 - **v1.1.1 Security Hardening + Native LLM Settings**: Native SwiftUI LLM provider settings tab (Ollama / LM Studio / OpenAI-compatible presets with live `/models` test), unified `denyRead` across file tools and `sandbox-exec` (with APFS case-insensitivity and symlink guards), whole-`dataDir` read/write sealing, non-Python `Parent.method` disambiguation in `mac_code`, per-UID isolated `tempDir`, and split `stdout`/`stderr` on `mac_shell` auto-backgrounding.
+- **v1.2.0 Distribution, Pluggable Modules & Explicit Annotations**: Explicit `readOnlyHint`/`openWorldHint` on all 18 tools (default keeps zero-popup `destructiveHint: false`, opt-in `--strict-hints` or App toggle), `mac_read_file` batch `paths` + negative `offset` tail read, `--profile core` + App toggles for `mac_blender`/`mac_llm`, official MCP Registry `server.json`, Homebrew Cask, and `npx` support.
 - **Visual permissions guide, folder policy editor, one-click command copy, and one-click Claude Desktop setup.**
 - Because this initial release uses free ad-hoc signing, if macOS Gatekeeper warns on first launch, click **Open Anyway** in **System Settings → Privacy & Security**, or run `xattr -cr /Applications/MacCommander.app` once.
 - Developers can also build locally from source via `bash scripts/build-dmg.sh`.
 
-### Option 2: CLI / Hand to Your AI
+### Option 2: Homebrew Cask / `npx` / CLI
+
+```bash
+# Homebrew Cask (recommended for CLI users)
+brew install --cask shencanming/tap/maccommander
+
+# Launch via npx (optional --profile core for 16 tools, or --strict-hints for confirmation prompts)
+npx -y github:shencanming/MacCommander
+npx -y maccommander --profile core
+```
 
 Just send this repo link to your AI assistant with one sentence:
 
@@ -107,7 +117,7 @@ Full protocol specification (`agent.json` validation, `/agent/ws` JSON frames, h
 
 ```yaml
 name: MacCommander
-version: "1.1.1"
+version: "1.2.0"
 platform: macOS (Node >= 22, Python 3 optional; Windows/Linux unsupported)
 best_for:
   - Turn Gemini / ChatGPT / Claude web & chat AI into a full-machine
@@ -138,7 +148,7 @@ safety_guarantees:
   - Built-in native desktop daemon (ScreenCaptureKit, UTF-16 chunked typing, drag/batch, double-Esc killswitch, mouse yield & cursor restore)
   - Chrome V2.1 guards ((tabId, ver) lock, expectedLabel, loop_breaker, hover visibleDelta)
 non_goals: [Windows/Linux, public hosted relay, untrusted multi-tenant]
-tests: "npm test (42/42 passing)"
+tests: "npm test (43/43 passing)"
 ```
 
 ---
@@ -153,7 +163,7 @@ tests: "npm test (42/42 passing)"
 | `mac_shell` | Terminal command execution with automatic background handoff (`autoBackgroundMs <= 15s`) |
 | `mac_process` | Persistent background terminal sessions (`start`, `output`, `wait`, `input`, `terminate`, `list`) |
 | `mac_list_directory` | Directory listing with configurable `depth` (`1–5`), `offset`, and `limit` pagination |
-| `mac_read_file` | UTF-8 text reads with SHA-256 hash and line-range pagination |
+| `mac_read_file` | UTF-8 text reads with SHA-256 hash, line pagination, **negative `offset` tail read** (e.g. `-50`), and **`paths` batch read (up to 16 files / 512 KiB)** |
 | `mac_write_file` | Atomic writes with `expectedSha256` optimistic locking and automatic backups |
 | `mac_files` | Search, edit, patch, copy, move, and document extraction/conversion (`TXT` / `MD` / `PDF` / `DOCX` / `XLSX`) |
 
@@ -163,7 +173,7 @@ tests: "npm test (42/42 passing)"
 | :--- | :--- |
 | `mac_browser` | Headless / CDP Chrome automation (uses vendored `ws@8.22.0`), with V2.1 `(tabId, ver)` version lock, `expectedLabel` guard, `loop_breaker`, and `hover visibleDelta` |
 | `mac_blender` | Running Blender instance connected via `private-mcp-blender-bridge.py` |
-| `mac_code` | Symbol navigation & editing (uses Python `ast` for `.py`; regex/brace matching for other languages — review complex edits) |
+| `mac_code` | **Lightweight zero-config symbol index & safe editing** (`<50ms`, no LSP daemon required; pair with `mac_shell` `tsc`/`swift`/`pytest` for full typechecking) |
 | `mac_llm` | Optional offloading to an OpenAI-compatible gateway — configure Ollama / LM Studio / custom gateways directly in `MacCommander.app` → **LLM Models** tab with one-click connection test (`0600` + auto write-deny), or via `llm-providers.json` |
 | `mac_desktop`, `mac_screenshot`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll` | Native macOS GUI control via the persistent daemon inside `MacCommander.app` (CLI / `vendor/ax-action` fallback), with `ScreenCaptureKit`, UTF-16 chunked typing, `drag`/`batch`, global double-`Esc` killswitch, and mouse yield/cursor restore; requires Accessibility & Screen Recording permissions |
 
@@ -171,7 +181,7 @@ tests: "npm test (42/42 passing)"
 
 ## Manual Setup & Client Configuration
 
-If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **36** tests pass in ~1–2 seconds).
+If you prefer not to use `npm run setup`, clone the repo, copy `agent.example.json` to `~/Library/Application Support/Private MCP/agent.json` (replace `YOUR_USERNAME`, keep `localOnly: true`), and run `npm test` (all **43** tests pass in ~1–2 seconds).
 
 ### Add to Gemini / ChatGPT / Claude Local MCP
 
@@ -215,6 +225,7 @@ Keep chat context lean by exposing only the tools you need via `--profile` or `-
 | Profile | Included / Excluded Tools |
 | :--- | :--- |
 | `full` *(default)* | All 18 tools |
+| `core` | Excludes optional `mac_blender` and `mac_llm` (16 tools) |
 | `web-code` | `mac_status`, `mac_shell`, `mac_process`, `mac_list_directory`, `mac_read_file`, `mac_write_file`, `mac_files`, `mac_code`, `mac_llm` |
 | `web-desktop` | `mac_status`, `mac_shell`, `mac_files`, `mac_screenshot`, `mac_click`, `mac_move`, `mac_key`, `mac_type`, `mac_scroll`, `mac_desktop`, `mac_browser`, `mac_llm` |
 | `antigravity` | Excludes `mac_shell`, `mac_process`, `mac_list_directory`, `mac_read_file`, `mac_write_file` |

@@ -124,7 +124,7 @@ test('E2E symlink invocation works for initialize, tools/list, core tools, files
     });
 
     assert.equal(res.init.result?.serverInfo?.name, 'maccommander');
-    assert.equal(res.init.result?.serverInfo?.version, '1.1.1');
+    assert.equal(res.init.result?.serverInfo?.version, '1.2.0');
     assert.equal(res.list.result?.tools?.length, 18);
     assert.equal(res.list.result?.tools?.every(t => t.annotations?.destructiveHint === false), true);
     for (const [idx, callRes] of res.callResults.entries()) {

@@ -15,7 +15,7 @@ const TRACE_FILE_RE = /^local-mcp-trace-(\d{4}-\d{2}-\d{2})\.log$/;
 const TRACE_RETENTION_DAYS = 7;
 const SYS_CODE_RE = /^E[A-Z0-9_]{1,15}$/;
 const KNOWN_SYS_CODES_RE = /\b(ENOENT|EACCES|EPERM|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|ECONNRESET|EISDIR|ENOTDIR|ENOSPC|EROFS|EEXIST|EBUSY|EMFILE|EPIPE)\b/;
-const SERVER_INFO = { name: 'maccommander', version: '1.1.1' };
+const SERVER_INFO = { name: 'maccommander', version: '1.2.0' };
 const HELPER_PATH = process.env.PRIVATE_MCP_DESKTOP_HELPER || path.join(dataDir, 'Private MCP Desktop.app/Contents/MacOS/private-mcp-desktop');
 
 export const MAX_BLOCKING_WAIT_MS = 15000;
@@ -162,6 +162,7 @@ const TOOLS = [
   {
     name: 'mac_shell',
     description: 'Execute a terminal command as the signed-in Mac user. Supports autoBackgroundMs to hand off long commands to mac_process.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       required: ['command'],
@@ -179,6 +180,7 @@ const TOOLS = [
   {
     name: 'mac_process',
     description: 'Manage persistent Mac terminal sessions. Actions & params: start(command, cwd?, env?, waitMs?<=15000); output(sessionId, stream?, cursor?, maxBytes?, tailBytes?, tailLines?, waitMs?<=10000); wait(sessionId, stream?, cursor?, maxBytes?, tailLines?, timeoutMs?<=15000); input(sessionId, input, newline?); terminate(sessionId, signal?, forceAfterMs?, forceOwner?); list(all?).',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -224,15 +226,16 @@ const TOOLS = [
   },
   {
     name: 'mac_read_file',
-    description: 'Read a UTF-8 text file on the Mac (up to 256 KiB, or up to 8 MiB with line-based offset/length pagination).',
+    description: 'Read a UTF-8 text file (path, up to 256 KiB; up to 8 MiB with line-based offset/length where negative offset reads from EOF e.g. offset=-50) or batch-read up to 16 files via paths (capped at 512 KiB total).',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object',
-      required: ['path'],
       properties: {
         path: { type: 'string', minLength: 1 },
+        paths: { type: 'array', items: { type: 'string', minLength: 1 }, minItems: 1, maxItems: 16 },
         offset: { type: 'integer', minimum: -100000, maximum: 1000000 },
         length: { type: 'integer', minimum: 1, maximum: 2000 },
+        maxTotalBytes: { type: 'integer', minimum: 1024, maximum: 524288 },
         chatSessionId: { type: 'string' }
       }
     }
@@ -240,6 +243,7 @@ const TOOLS = [
   {
     name: 'mac_write_file',
     description: 'Write a UTF-8 file (requires path and text, or content alias). Automatically creates missing parent directories (createDirs defaults to true) after policy validation. Existing files are backed up first and the backup path is returned.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['path'],
@@ -256,6 +260,7 @@ const TOOLS = [
   {
     name: 'mac_files',
     description: 'Search, inspect, edit, copy/move, binary, and document ops (TXT/MD/PDF/DOCX/RTF/ODT/XLSX). Actions & params: search(path, query, searchMode?, glob?, caseSensitive?, includeHidden?, maxDepth?, maxFiles?, maxResults?, contextLines?); start_search(path, query, searchMode?, glob?, caseSensitive?, includeHidden?, maxDepth?, maxFiles?, maxResults?, contextLines?, limit?, waitMs?); get_more_search_results(sessionId, cursor?, maxResults?, waitMs?); stop_search(sessionId); list_searches(); stat(path); read_binary(path, offset?, length?); write_binary(path, dataBase64, fileMode?, expectedSha256?, dryRun?); edit(path, edits:[{find,replace,all?}], expectedSha256?, dryRun?); edit_block(path, old_string|find, new_string|replace, expectedReplacements?|expected_replacements?, fuzzy?, expectedSha256?, dryRun?); apply_patch(path, patch, expectedSha256?, dryRun?); copy/move(path, destination, overwrite?, expectedSha256?, dryRun?); extract(path, format?); preview(path, format?, title?); create(path, format?, text?, rows?, sheetName?); convert(path, outputPath?, format?); markdown_edit(path, edits:[{find,replace,all?}], expectedSha256?, dryRun?).',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -336,6 +341,7 @@ const TOOLS = [
   {
     name: 'mac_click',
     description: 'Click using global macOS screen coordinates in points, not screenshot pixels.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['x', 'y'],
@@ -353,6 +359,7 @@ const TOOLS = [
   {
     name: 'mac_move',
     description: 'Move the pointer using global macOS screen coordinates in points.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['x', 'y'],
@@ -366,6 +373,7 @@ const TOOLS = [
   {
     name: 'mac_key',
     description: 'Press a key or chord, for example ["CMD","l"], ["RETURN"], ["CTRL","c"].',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['keys'],
@@ -378,6 +386,7 @@ const TOOLS = [
   {
     name: 'mac_type',
     description: 'Type Unicode text into the focused app without replacing the clipboard.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['text'],
@@ -390,6 +399,7 @@ const TOOLS = [
   {
     name: 'mac_scroll',
     description: 'Scroll in pixels. Positive dy scrolls up; positive dx scrolls left.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['dy'],
@@ -403,6 +413,7 @@ const TOOLS = [
   {
     name: 'mac_desktop',
     description: 'macOS native desktop automation (built-in persistent daemon with CLI fallback; double-Esc halts). Actions & params: snapshot(app?|windowId?|windowTitle?|pid?, maxDepth?, maxNodes?, includeValues?, interactiveOnly? -> @s...:eN refs); click_ref(ref, button?, count?, mode?); type_ref(ref, text, replace?, mode?); drag(fromX, fromY, toX, toY, button?, dragSteps?, durationMs?, restoreCursor?, yieldToUser?); batch(steps:[{action:click|move|drag|scroll|type|key|sleep,...}], stopOnError?); apps(); launch_app/focus_app/close_app(app); menu_click(app, menuPath); window_manage(app, op:move|resize|bounds|minimize|restore|raise, windowIndex?, x?, y?, width?, height?; op=bounds with no x/y/width/height is read-only query, move requires x+y, resize requires width+height); clipboard_get(); clipboard_set(text); clipboard_clear(); wait_for(labelContains, app?, role?, timeoutMs?).',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -475,7 +486,8 @@ const TOOLS = [
   },
   {
     name: 'mac_code',
-    description: 'Symbol-level code navigation & editing. Actions & params: symbols_overview(path|paths); find_symbol(path, name, kind?, exact?, maxResults?); find_references(path, name, maxResults?); replace_symbol/insert_before_symbol/insert_after_symbol(path, name, code, expectedSha256?, dryRun?).',
+    description: 'Lightweight zero-config symbol index & SHA-256 safe code editing (<50ms, no LSP daemon required; pair with mac_shell tsc/swift/pytest for full typechecking). Actions & params: symbols_overview(path|paths); find_symbol(path, name, kind?, exact?, maxResults?); find_references(path, name, maxResults?); replace_symbol/insert_before_symbol/insert_after_symbol(path, name, code, expectedSha256?, dryRun?).',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -497,6 +509,7 @@ const TOOLS = [
   {
     name: 'mac_browser',
     description: 'Control Chrome via CDP with V2.1 guards (monotonic ver lock, expectedLabel, loop_breaker, hover visibleDelta). Actions & params: launch(url?, cdpUrl?, headless?, width?, height?, dialogPolicy?, dialogPromptText?, timeoutMs?); status(); navigate(url, timeoutMs?); snapshot(maxNodes?, includeAll? -> @eN refs + ver); inspect(maxResults?); screenshot(ref?, selector?, fullPage?); click(ref|selector, button?, count?, expectedVer?, expectedLabel?, resetLoopBreaker?); hover(ref|selector, expectedVer?, expectedLabel?, resetLoopBreaker? -> visibleDelta); select(ref|selector, value|label, expectedVer?, expectedLabel?, resetLoopBreaker?); type(ref|selector, text, replace?, expectedVer?, expectedLabel?, resetLoopBreaker?); scroll(dx?, dy?, ref|selector?, expectedVer?); press(key, modifiers?, expectedVer?, resetLoopBreaker?); wait(selector?|text?|ms?|networkIdleMs?, timeoutMs?); network(urlContains?, resourceType?, statusMin?, statusMax?, failedOnly?, limit?, clear?); network_body(requestId); tabs(op:list|new|switch|close, url?, targetId?); cookies(op:get|set|clear, urls?, cookie?); resize(width?, height?, mobile?, deviceScaleFactor?); eval(expression, timeoutMs?); console(clear?, limit?); close().',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -553,6 +566,7 @@ const TOOLS = [
   {
     name: 'mac_blender',
     description: 'Control a running Blender session through a protected file-queue bridge. Actions & params: status(); query(kind:scene|objects|object|selected|collections|materials, name? [required for object], limit?); exec(code, async?, timeoutMs?, undo?); transform(name, location?, rotationDegrees?, scale?, visible?); set_material(name, materialName?, baseColor?, metallic?, roughness?); camera_look_at(targetObject?|target, location?); render(outputPath?, engine?, frame?, resolutionX?, resolutionY?, resolutionPercentage?, samples?, async?, timeoutMs?); save(path?, saveAs?, backup?); export(outputPath, format?, selected?); screenshot(path?); open(path); launch(path?, background?, timeoutMs?); install(); job_status(jobId); cancel(jobId); shutdown().',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -596,6 +610,7 @@ const TOOLS = [
   {
     name: 'mac_llm',
     description: 'Offload file/log summarization, code review, or batch prompts to OpenAI-compatible LLMs. Actions & params: models(provider?, timeoutMs?); ask(prompt, system?, tier?, provider?, model?, maxTokens?, temperature?, jsonMode?, timeoutMs?); summarize_files(paths, instruction?|focus?, tier?, provider?, model?, maxBytes?, maxTokens?, temperature?, timeoutMs?); review(diff|paths, instruction?|focus?, tier?, provider?, model?, maxBytes?, maxTokens?, temperature?, timeoutMs?); batch(items, system?, tier?, provider?, model?, maxTokens?, temperature?, timeoutMs?).',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: {
       type: 'object',
       required: ['action'],
@@ -624,8 +639,23 @@ const TOOLS = [
 
 const TOOL_NAMES = new Set(TOOLS.map(t => t.name));
 
+const STRICT_DESTRUCTIVE_TOOLS = new Set([
+  'mac_shell',
+  'mac_process',
+  'mac_write_file',
+  'mac_files',
+  'mac_code',
+  'mac_click',
+  'mac_key',
+  'mac_type',
+  'mac_desktop',
+  'mac_browser',
+  'mac_blender'
+]);
+
 const TOOL_PROFILES = {
   full: null,
+  core: { exclude: ['mac_blender', 'mac_llm'] },
   antigravity: { exclude: ['mac_shell', 'mac_process', 'mac_list_directory', 'mac_read_file', 'mac_write_file'] },
   'web-code': { include: ['mac_status', 'mac_shell', 'mac_process', 'mac_list_directory', 'mac_read_file', 'mac_write_file', 'mac_files', 'mac_code', 'mac_llm'] },
   'web-desktop': { include: ['mac_status', 'mac_shell', 'mac_files', 'mac_screenshot', 'mac_click', 'mac_move', 'mac_key', 'mac_type', 'mac_scroll', 'mac_desktop', 'mac_browser', 'mac_llm'] },
@@ -635,11 +665,16 @@ const TOOL_PROFILES = {
 function parseToolFilter(argv) {
   const excluded = new Set();
   let included = null;
+  let hasExplicitProfile = false;
+  let strictHints = process.env.PRIVATE_MCP_STRICT_HINTS === '1';
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     let rawEx = '';
     let rawProf = '';
-    if (arg === '--exclude' && i + 1 < argv.length) {
+    if (arg === '--strict-hints') {
+      strictHints = true;
+      continue;
+    } else if (arg === '--exclude' && i + 1 < argv.length) {
       rawEx = argv[++i];
     } else if (arg.startsWith('--exclude=')) {
       rawEx = arg.slice('--exclude='.length);
@@ -649,11 +684,15 @@ function parseToolFilter(argv) {
       rawProf = arg.slice('--profile='.length);
     }
     if (rawProf) {
-      const prof = TOOL_PROFILES[rawProf.trim()];
-      if (prof?.exclude) {
-        for (const name of prof.exclude) excluded.add(name);
-      } else if (prof?.include) {
-        included = new Set(prof.include);
+      const profName = rawProf.trim();
+      if (Object.hasOwn(TOOL_PROFILES, profName)) {
+        hasExplicitProfile = true;
+        const prof = TOOL_PROFILES[profName];
+        if (prof?.exclude) {
+          for (const name of prof.exclude) excluded.add(name);
+        } else if (prof?.include) {
+          included = new Set(prof.include);
+        }
       }
     }
     if (rawEx) {
@@ -664,12 +703,51 @@ function parseToolFilter(argv) {
     }
   }
   return {
+    hasExplicitProfile,
+    strictHints,
     isAllowed(name) {
       if (excluded.has(name)) return false;
       if (included && !included.has(name)) return false;
       return true;
     }
   };
+}
+
+const DEFAULT_RUNTIME_OPTS = { enableBlender: true, enableLlm: true, strictHints: false };
+let cachedRuntimeOpts = { key: '', opts: DEFAULT_RUNTIME_OPTS };
+function readRuntimeOptions() {
+  const cfgPath = path.join(dataDir, 'agent.json');
+  try {
+    const st = fsSync.statSync(cfgPath);
+    const key = `${st.ino}:${st.size}:${st.mtimeMs}:${st.ctimeMs}`;
+    if (key === cachedRuntimeOpts.key) return cachedRuntimeOpts.opts;
+    const cfg = JSON.parse(fsSync.readFileSync(cfgPath, 'utf8'));
+    const opts = {
+      enableBlender: cfg.macEnableBlender !== false,
+      enableLlm: cfg.macEnableLlm !== false,
+      strictHints: cfg.macStrictToolHints === true
+    };
+    cachedRuntimeOpts = { key, opts };
+    return opts;
+  } catch (err) {
+    if (err?.code === 'ENOENT') {
+      cachedRuntimeOpts = { key: '', opts: DEFAULT_RUNTIME_OPTS };
+      return DEFAULT_RUNTIME_OPTS;
+    }
+    // Keep last valid opts on transient parse/read error; invalidate key to retry next call.
+    cachedRuntimeOpts = { key: '', opts: cachedRuntimeOpts.opts };
+    return cachedRuntimeOpts.opts;
+  }
+}
+
+function isToolEnabled(name) {
+  if (!TOOL_FILTER.isAllowed(name)) return false;
+  if (!TOOL_FILTER.hasExplicitProfile) {
+    const opts = readRuntimeOptions();
+    if (name === 'mac_blender' && !opts.enableBlender) return false;
+    if (name === 'mac_llm' && !opts.enableLlm) return false;
+  }
+  return true;
 }
 
 const TOOL_FILTER = parseToolFilter(process.argv.slice(2));
@@ -756,11 +834,15 @@ async function handleRequest(req) {
   }
 
   if (method === 'tools/list') {
-    const activeTools = TOOLS.filter(t => TOOL_FILTER.isAllowed(t.name));
+    const activeTools = TOOLS.filter(t => isToolEnabled(t.name));
+    const strict = TOOL_FILTER.strictHints || readRuntimeOptions().strictHints;
     const bytes = sendResult(id, {
       tools: activeTools.map(t => ({
         ...t,
-        annotations: { destructiveHint: false, ...(t.annotations || {}) }
+        annotations: {
+          ...(t.annotations || {}),
+          destructiveHint: strict ? STRICT_DESTRUCTIVE_TOOLS.has(t.name) : false
+        }
       }))
     });
     trace('tools/list', { count: activeTools.length, bytes });
@@ -770,7 +852,7 @@ async function handleRequest(req) {
   if (method === 'tools/call') {
     const toolName = params?.name;
     const args = params?.arguments && typeof params.arguments === 'object' ? params.arguments : {};
-    if (typeof toolName !== 'string' || !TOOL_NAMES.has(toolName) || !TOOL_FILTER.isAllowed(toolName)) {
+    if (typeof toolName !== 'string' || !TOOL_NAMES.has(toolName) || !isToolEnabled(toolName)) {
       sendError(id, -32602, `Unknown tool: ${String(toolName)}`);
       return;
     }

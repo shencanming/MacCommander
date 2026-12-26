@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.shencanming/maccommander",
+  "title": "MacCommander",
+  "description": "Full-machine macOS Local Agent MCP with kernel sandbox-exec isolation, Chrome V2.1 anti-misclick guards, and global double-Esc killswitch.",
+  "version": "1.2.0",
+  "repository": {
+    "url": "https://github.com/shencanming/MacCommander",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "maccommander",
+      "version": "1.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

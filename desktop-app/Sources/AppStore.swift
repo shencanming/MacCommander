@@ -88,7 +88,7 @@ final class AppStore: ObservableObject {
         bundledRuntimeDirURL = (Bundle.main.resourceURL ?? bundleURL.appendingPathComponent("Contents/Resources"))
             .appendingPathComponent("runtime", isDirectory: true)
 
-        appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.1.1"
+        appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.2.0"
         isInApplications = bundleURL.path.hasPrefix("/Applications/")
         isPreviewPopoverMode = CommandLine.arguments.contains("--preview-popover")
 

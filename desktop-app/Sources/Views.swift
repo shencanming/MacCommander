@@ -828,6 +828,24 @@ struct SecurityPolicyView: View {
                     }
                 }
             }
+
+            CardContainer(padding: 14) {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("扩展模块与工具提示")
+                        .font(.system(size: 13, weight: .semibold))
+                    Toggle("启用 Blender 3D 扩展工具（mac_blender）", isOn: $store.config.macEnableBlender)
+                        .font(.system(size: 12))
+                    Toggle("启用扩展模型卸载工具（mac_llm）", isOn: $store.config.macEnableLlm)
+                        .font(.system(size: 12))
+                    Divider()
+                        .padding(.vertical, 2)
+                    Toggle("客户端高危确认提示（开启后 shell / 写文件 / 桌面操作将标记 destructiveHint=true）", isOn: $store.config.macStrictToolHints)
+                        .font(.system(size: 12))
+                    Text("默认关闭以保持零确认窗直连；保存后客户端重新拉取工具列表即刻生效（显式传入 --profile 时以启动参数为准）。")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 

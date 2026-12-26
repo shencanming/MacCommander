@@ -1,7 +1,8 @@
 {
   "name": "maccommander",
-  "version": "1.1.1",
-  "description": "Turn Gemini, ChatGPT, and Claude web/chat AI into a full-machine macOS Local Agent — zero popups, zero npm install, local + self-hosted remote MCP.",
+  "version": "1.2.0",
+  "mcpName": "io.github.shencanming/maccommander",
+  "description": "Full-machine macOS Local Agent MCP with kernel sandbox-exec isolation, Chrome V2.1 anti-misclick guards, and global double-Esc killswitch — zero popups, zero npm install.",
   "homepage": "https://github.com/shencanming/MacCommander#readme",
   "bugs": {
     "url": "https://github.com/shencanming/MacCommander/issues"
@@ -14,7 +15,41 @@
     "gemini",
     "chatgpt",
     "claude",
-    "desktop-automation"
+    "desktop-automation",
+    "sandbox-exec",
+    "browser-automation",
+    "ai-agent",
+    "codex"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "files": [
+    "mac-local-mcp.mjs",
+    "mac-agent.mjs",
+    "mac-browser.mjs",
+    "mac-blender.mjs",
+    "mac-code.mjs",
+    "mac-desktop.mjs",
+    "mac-document-service.mjs",
+    "mac-document-helper.py",
+    "mac-file-ops.mjs",
+    "mac-llm.mjs",
+    "mac-local-ipc.mjs",
+    "mac-process-manager.mjs",
+    "mac-sandbox.mjs",
+    "mac-ws-client.mjs",
+    "mac-ws-client-state.mjs",
+    "private-mcp-blender-bridge.py",
+    "setup.mjs",
+    "agent.example.json",
+    "llm-providers.example.json",
+    "server.json",
+    "vendor/ws/**",
+    "vendor/ax-action.swift",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
   ],
   "type": "module",
   "license": "MIT",

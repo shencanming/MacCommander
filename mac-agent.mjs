@@ -502,27 +502,77 @@ async function executeCore(tool,args,helper,context={}){
   return text({path:dir,depth:maxDepth,offset,limit,entries:page,hasMore,truncated:truncated||hasMore,...(hasMore?{nextOffset:offset+page.length}:{})});
  }
  if(tool==='mac_read_file'){
-  const p=await assertExistingPathAllowed(abs(args.path)),handle=await fs.open(p,'r');
-  try{
-   const stat=await handle.stat();
-   const paged=args.offset!==undefined||args.length!==undefined;
-   const maxSize=paged?8*1024*1024:262144;
-   if(!stat.isFile()||stat.size>maxSize)throw Error(paged?'Expected a regular file up to 8 MiB for paged reads.':'Expected a regular file up to 256 KiB. Pass offset and length to read larger files by lines.');
-   const content=await handle.readFile();
-   if(content.length>maxSize)throw Error('File grew beyond read limit.');
-   const decoded=new TextDecoder('utf-8',{fatal:true}).decode(content);
-   const fileSha256=createHash('sha256').update(content).digest('hex');
-   if(!paged)return text({path:p,text:decoded,sha256:fileSha256});
-   const allLines=decoded.split(/\r\n?|\n/);
-   if(allLines.length>1&&allLines[allLines.length-1]==='')allLines.pop();
-   const totalLines=allLines.length;
-   const reqOffset=Number.isInteger(args.offset)?args.offset:1;
-   const reqLength=Number.isInteger(args.length)?Math.max(1,Math.min(2000,args.length)):200;
-   const startIdx=reqOffset<0?Math.max(0,totalLines+reqOffset):Math.max(0,reqOffset-1);
-   const slice=allLines.slice(startIdx,startIdx+reqLength);
-   const nextIdx=startIdx+slice.length;
-   return text({path:p,text:slice.join('\n'),sha256:fileSha256,offset:startIdx+1,length:slice.length,totalLines,hasMore:nextIdx<totalLines,...(nextIdx<totalLines?{nextOffset:nextIdx+1}:{})});
-  }finally{await handle.close();}
+  const readSingleTextFile=async(rawPath,{offset,length,budgetRemaining=null}={})=>{
+   const p=await assertExistingPathAllowed(abs(rawPath)),handle=await fs.open(p,'r');
+   try{
+    const stat=await handle.stat();
+    const paged=offset!==undefined||length!==undefined;
+    const maxSize=paged?8*1024*1024:262144;
+    if(!stat.isFile()||stat.size>maxSize)throw Error(paged?'Expected a regular file up to 8 MiB for paged reads.':'Expected a regular file up to 256 KiB. Pass offset and length to read larger files by lines.');
+    if(budgetRemaining!==null&&!paged&&stat.size>budgetRemaining){
+     return {path:p,budgetExceeded:true,bytes:stat.size};
+    }
+    const content=await handle.readFile();
+    if(content.length>maxSize)throw Error('File grew beyond read limit.');
+    const decoded=new TextDecoder('utf-8',{fatal:true}).decode(content);
+    const fileSha256=createHash('sha256').update(content).digest('hex');
+    if(!paged)return {path:p,text:decoded,sha256:fileSha256};
+    const allLines=decoded.split(/\r\n?|\n/);
+    if(allLines.length>1&&allLines[allLines.length-1]==='')allLines.pop();
+    const totalLines=allLines.length;
+    const reqOffset=Number.isInteger(offset)?offset:1;
+    const reqLength=Number.isInteger(length)?Math.max(1,Math.min(2000,length)):200;
+    const startIdx=reqOffset<0?Math.max(0,totalLines+reqOffset):Math.max(0,reqOffset-1);
+    const slice=allLines.slice(startIdx,startIdx+reqLength);
+    const nextIdx=startIdx+slice.length;
+    return {path:p,text:slice.join('\n'),sha256:fileSha256,offset:startIdx+1,length:slice.length,totalLines,hasMore:nextIdx<totalLines,...(nextIdx<totalLines?{nextOffset:nextIdx+1}:{})};
+   }finally{await handle.close();}
+  };
+  if(Array.isArray(args.paths)&&args.paths.length>0){
+   if(args.paths.length>16)throw Error('mac_read_file batch supports at most 16 paths.');
+   const maxTotalBytes=Number.isInteger(args.maxTotalBytes)?Math.max(1024,Math.min(524288,args.maxTotalBytes)):524288;
+   const files=[];
+   let totalBytes=0;
+   let okCount=0;
+   let truncated=false;
+   for(const item of args.paths){
+    if(typeof item!=='string'||!item.trim()){
+     files.push({path:String(item||''),ok:false,error:'Invalid path.'});
+     continue;
+    }
+    try{
+     const remaining=maxTotalBytes-totalBytes;
+     if(remaining<=0){
+      const allowed=await assertExistingPathAllowed(abs(item));
+      truncated=true;
+      files.push({path:allowed,ok:false,truncated:true,error:'Batch maxTotalBytes budget exceeded; read individually with offset/length.'});
+      continue;
+     }
+     const res=await readSingleTextFile(item,{offset:args.offset,length:args.length,budgetRemaining:remaining});
+     if(res.budgetExceeded){
+      truncated=true;
+      files.push({path:res.path,ok:false,truncated:true,bytes:res.bytes,error:'Batch maxTotalBytes budget exceeded; read individually with offset/length.'});
+      continue;
+     }
+     const bytes=Buffer.byteLength(res.text,'utf8');
+     if(totalBytes+bytes>maxTotalBytes){
+      truncated=true;
+      files.push({path:res.path,ok:false,truncated:true,bytes,error:'Batch maxTotalBytes budget exceeded; read individually with offset/length.'});
+      continue;
+     }
+     totalBytes+=bytes;
+     okCount++;
+     files.push({ok:true,...res,bytes});
+    }catch(err){
+     files.push({path:item,ok:false,error:classifyError(err)});
+    }
+   }
+   return text({count:files.length,okCount,totalBytes,maxTotalBytes,truncated,files});
+  }
+  if(typeof args.path==='string'&&args.path.trim()){
+   return text(await readSingleTextFile(args.path,{offset:args.offset,length:args.length}));
+  }
+  throw Error('mac_read_file requires path or paths.');
  }
  if(tool==='mac_write_file'){
   const writeText=args.text!==undefined?args.text:args.content;
@@ -638,7 +688,7 @@ async function executeCore(tool,args,helper,context={}){
    }catch(e){recentLogs={error:e.message};}
   }
   const {nativeDaemon:_dupNativeDaemon,...cleanNativeStatus}=nativeStatus||{};
-  return text({...cleanNativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.1.1',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,denyReadRoots:accessPolicy.denyReadRoots,tempDir:resolvedTempDir,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
+  return text({...cleanNativeStatus,nativeDesktopDaemon,...(nativeDesktopError?{nativeDesktopError}:{}),desktopHelperAvailable,desktopHelperPath:helper,axActionAvailable:fsSync.existsSync(AX_ACTION_BIN),user:os.userInfo().username,hostname:os.hostname(),home:os.homedir(),pid:process.pid,uptimeSec:Math.round(process.uptime()),agentTime:new Date().toISOString(),publicUrl:configuredPublicUrl,agentVersion:'1.2.0',accessMode:accessPolicy.mode,allowedRoots:accessPolicy.allowedRoots,writeRoots:accessPolicy.writeRoots,denyWriteRoots:accessPolicy.denyWriteRoots,denyReadRoots:accessPolicy.denyReadRoots,tempDir:resolvedTempDir,sandbox:sandbox.status(),...(recentLogs?{recentLogs}:{})});
  }
  const res=await execNativeDesktop(helper,native,args,15000);
  return text(res);

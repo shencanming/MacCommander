@@ -420,3 +420,119 @@ test('mac_shell autoBackgroundMs initial response splits stdout and stderr clean
     fs.rmSync(workDir, { recursive: true, force: true });
   }
 });
+
+test('v1.2.0 annotations, --strict-hints, --profile core, module toggles, read_file batch/tail, and server.json', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_DIR, 'package.json'), 'utf8'));
+  const srv = JSON.parse(fs.readFileSync(path.join(REPO_DIR, 'server.json'), 'utf8'));
+  assert.equal(pkg.version, '1.2.0');
+  assert.equal(srv.version, '1.2.0');
+  assert.equal(srv.name, pkg.mcpName);
+  assert.equal(srv.packages[0].identifier, pkg.name);
+  assert.equal(srv.packages[0].version, pkg.version);
+  assert.equal(srv.packages[0].transport.type, 'stdio');
+
+  const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcp-v120-data-'));
+  const workDir = fs.mkdtempSync(path.join(os.homedir(), '.pmcp-v120-work-'));
+  const f1 = path.join(workDir, 'a.txt');
+  const f2 = path.join(workDir, 'b.txt');
+  fs.writeFileSync(f1, 'l1\nl2\nl3\nl4\n', 'utf8');
+  fs.writeFileSync(f2, 'hello-b\n', 'utf8');
+
+  const callCli = (extraArgs, calls) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(REPO_DIR, 'mac-local-mcp.mjs'), ...extraArgs], {
+      cwd: REPO_DIR,
+      env: { ...process.env, PRIVATE_MCP_DATA_DIR: tmpData },
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', d => { out += d.toString('utf8'); });
+    child.stderr.on('data', d => { err += d.toString('utf8'); });
+    child.on('error', reject);
+    child.on('close', code => {
+      if (code !== 0) return reject(Error(`exit ${code}: ${err}`));
+      const lines = out.trim().split('\n').filter(Boolean).map(l => JSON.parse(l));
+      resolve(lines);
+    });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } }) + '\n');
+    calls.forEach((c, i) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 10 + i, ...c }) + '\n'));
+    child.stdin.end();
+  });
+
+  try {
+    // Default agent.json: 18 tools, explicit boolean annotations, destructiveHint false
+    const defLines = await callCli([], [{ method: 'tools/list', params: {} }]);
+    const defTools = defLines.find(m => m.id === 10).result.tools;
+    assert.equal(defTools.length, 18);
+    for (const t of defTools) {
+      assert.equal(typeof t.annotations?.readOnlyHint, 'boolean', `${t.name} missing readOnlyHint`);
+      assert.equal(typeof t.annotations?.destructiveHint, 'boolean', `${t.name} missing destructiveHint`);
+      assert.equal(typeof t.annotations?.idempotentHint, 'boolean', `${t.name} missing idempotentHint`);
+      assert.equal(typeof t.annotations?.openWorldHint, 'boolean', `${t.name} missing openWorldHint`);
+      assert.equal(t.annotations.destructiveHint, false, `${t.name} default destructiveHint must be false`);
+    }
+
+    // --profile core excludes mac_blender and mac_llm (16 tools)
+    const coreLines = await callCli(['--profile', 'core'], [{ method: 'tools/list', params: {} }]);
+    const coreNames = coreLines.find(m => m.id === 10).result.tools.map(t => t.name);
+    assert.equal(coreNames.length, 16);
+    assert.equal(coreNames.includes('mac_blender'), false);
+    assert.equal(coreNames.includes('mac_llm'), false);
+
+    // --strict-hints marks mutating tools destructiveHint: true, read-only false
+    const strictLines = await callCli(['--strict-hints'], [{ method: 'tools/list', params: {} }]);
+    const strictMap = new Map(strictLines.find(m => m.id === 10).result.tools.map(t => [t.name, t.annotations]));
+    assert.equal(strictMap.get('mac_shell').destructiveHint, true);
+    assert.equal(strictMap.get('mac_write_file').destructiveHint, true);
+    assert.equal(strictMap.get('mac_read_file').destructiveHint, false);
+    assert.equal(strictMap.get('mac_status').destructiveHint, false);
+    assert.equal(strictMap.get('mac_llm').destructiveHint, false);
+
+    // agent.json toggles hide mac_blender & mac_llm and enable strictHints without CLI flags
+    fs.writeFileSync(path.join(tmpData, 'agent.json'), JSON.stringify({
+      localOnly: true,
+      macAccessMode: 'restricted',
+      macSandboxMode: 'off',
+      macAllowedRoots: [workDir],
+      macWriteRoots: [workDir],
+      macEnableBlender: false,
+      macEnableLlm: false,
+      macStrictToolHints: true
+    }), { mode: 0o600 });
+    const cfgLines = await callCli([], [
+      { method: 'tools/list', params: {} },
+      { method: 'tools/call', params: { name: 'mac_blender', arguments: { action: 'status' } } },
+      { method: 'tools/call', params: { name: 'mac_read_file', arguments: { path: f1, offset: -2 } } },
+      { method: 'tools/call', params: { name: 'mac_read_file', arguments: { paths: [f1, f2, path.join(os.homedir(), '.ssh', 'config')] } } }
+    ]);
+    const cfgTools = cfgLines.find(m => m.id === 10).result.tools;
+    assert.equal(cfgTools.length, 16);
+    assert.equal(cfgTools.find(t => t.name === 'mac_shell').annotations.destructiveHint, true);
+    assert.ok(cfgLines.find(m => m.id === 11).error, 'disabled mac_blender must error on tools/call');
+    const tailOut = JSON.parse(cfgLines.find(m => m.id === 12).result.content[0].text);
+    assert.equal(tailOut.text, 'l3\nl4');
+    const batchOut = JSON.parse(cfgLines.find(m => m.id === 13).result.content[0].text);
+    assert.equal(batchOut.count, 3);
+    assert.equal(batchOut.okCount, 2);
+    assert.equal(batchOut.files[0].text, 'l1\nl2\nl3\nl4\n');
+    assert.equal(batchOut.files[1].text, 'hello-b\n');
+    assert.equal(batchOut.files[2].ok, false);
+    assert.match(batchOut.files[2].error, /\[DENIED_POLICY\]/);
+
+    // Batch limit (>16 paths) and maxTotalBytes budget
+    configureAccessPolicy({ mode: 'restricted', allowedRoots: [workDir], writeRoots: [workDir], sandboxMode: 'off' });
+    const tooMany = await execute('mac_read_file', { paths: Array(17).fill(f1) }, '/nonexistent-helper');
+    assert.equal(tooMany.isError, true);
+    const bigF = path.join(workDir, 'big.txt');
+    fs.writeFileSync(bigF, 'x'.repeat(2048), 'utf8');
+    const truncRes = parseToolText(await execute('mac_read_file', { paths: [f2, bigF], maxTotalBytes: 1024 }, '/nonexistent-helper'));
+    assert.equal(truncRes.truncated, true);
+    assert.equal(truncRes.files[0].ok, true);
+    assert.equal(truncRes.files[1].ok, false);
+    assert.equal(truncRes.files[1].truncated, true);
+  } finally {
+    configureAccessPolicy({ mode: 'restricted', allowedRoots: [os.homedir()], writeRoots: [os.homedir()], sandboxMode: 'off' });
+    fs.rmSync(tmpData, { recursive: true, force: true });
+    fs.rmSync(workDir, { recursive: true, force: true });
+  }
+});

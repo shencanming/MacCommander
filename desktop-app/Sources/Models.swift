@@ -48,6 +48,7 @@ enum NavTab: String, CaseIterable, Identifiable {
 
 enum McpPreset: String, CaseIterable, Identifiable {
     case full
+    case core
     case webCode
     case webDesktop
 
@@ -56,6 +57,7 @@ enum McpPreset: String, CaseIterable, Identifiable {
     var shortTitle: String {
         switch self {
         case .full: return "完整版 · 18 工具"
+        case .core: return "核心版 · 16 工具"
         case .webCode: return "写代码 · web-code"
         case .webDesktop: return "控桌面 · web-desktop"
         }
@@ -64,6 +66,7 @@ enum McpPreset: String, CaseIterable, Identifiable {
     var cliArgs: [String] {
         switch self {
         case .full: return []
+        case .core: return ["--profile", "core"]
         case .webCode: return ["--profile", "web-code"]
         case .webDesktop: return ["--profile", "web-desktop"]
         }
@@ -99,6 +102,9 @@ struct AgentConfig: Equatable {
     var macAccessMode: String
     var macSandboxMode: String
     var macAllowKeychainRead: Bool
+    var macEnableBlender: Bool
+    var macEnableLlm: Bool
+    var macStrictToolHints: Bool
     var macAllowedRoots: [String]
     var macWriteRoots: [String]
     var macDenyWriteRoots: [String]
@@ -112,6 +118,9 @@ struct AgentConfig: Equatable {
         lhs.macAccessMode == rhs.macAccessMode &&
         lhs.macSandboxMode == rhs.macSandboxMode &&
         lhs.macAllowKeychainRead == rhs.macAllowKeychainRead &&
+        lhs.macEnableBlender == rhs.macEnableBlender &&
+        lhs.macEnableLlm == rhs.macEnableLlm &&
+        lhs.macStrictToolHints == rhs.macStrictToolHints &&
         lhs.macAllowedRoots == rhs.macAllowedRoots &&
         lhs.macWriteRoots == rhs.macWriteRoots &&
         lhs.macDenyWriteRoots == rhs.macDenyWriteRoots
@@ -126,6 +135,9 @@ struct AgentConfig: Equatable {
             macAccessMode: "restricted",
             macSandboxMode: "off",
             macAllowKeychainRead: false,
+            macEnableBlender: true,
+            macEnableLlm: true,
+            macStrictToolHints: false,
             macAllowedRoots: [home],
             macWriteRoots: [home],
             macDenyWriteRoots: [
@@ -142,6 +154,7 @@ struct AgentConfig: Equatable {
         let known: Set<String> = [
             "localOnly", "transport", "publicUrl", "macAgentKey",
             "macAccessMode", "macSandboxMode", "macAllowKeychainRead",
+            "macEnableBlender", "macEnableLlm", "macStrictToolHints",
             "macAllowedRoots", "macWriteRoots", "macDenyWriteRoots"
         ]
         var extras: [String: Any] = [:]
@@ -156,6 +169,9 @@ struct AgentConfig: Equatable {
             macAccessMode: (dict["macAccessMode"] as? String) ?? def.macAccessMode,
             macSandboxMode: (dict["macSandboxMode"] as? String) ?? def.macSandboxMode,
             macAllowKeychainRead: (dict["macAllowKeychainRead"] as? Bool) ?? def.macAllowKeychainRead,
+            macEnableBlender: (dict["macEnableBlender"] as? Bool) ?? def.macEnableBlender,
+            macEnableLlm: (dict["macEnableLlm"] as? Bool) ?? def.macEnableLlm,
+            macStrictToolHints: (dict["macStrictToolHints"] as? Bool) ?? def.macStrictToolHints,
             macAllowedRoots: (dict["macAllowedRoots"] as? [String]) ?? def.macAllowedRoots,
             macWriteRoots: (dict["macWriteRoots"] as? [String]) ?? def.macWriteRoots,
             macDenyWriteRoots: (dict["macDenyWriteRoots"] as? [String]) ?? def.macDenyWriteRoots,
@@ -174,6 +190,9 @@ struct AgentConfig: Equatable {
         dict["macAccessMode"] = macAccessMode
         dict["macSandboxMode"] = macSandboxMode
         dict["macAllowKeychainRead"] = macAllowKeychainRead
+        dict["macEnableBlender"] = macEnableBlender
+        dict["macEnableLlm"] = macEnableLlm
+        dict["macStrictToolHints"] = macStrictToolHints
         dict["macAllowedRoots"] = macAllowedRoots
         dict["macWriteRoots"] = macWriteRoots
         dict["macDenyWriteRoots"] = macDenyWriteRoots
